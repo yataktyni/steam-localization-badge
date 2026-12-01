@@ -1,0 +1,78 @@
+name: CI
+
+on:
+  push:
+    branches: ['**']
+  pull_request:
+  workflow_call:
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out source
+        uses: actions/checkout@v5
+      - name: Set up Node.js
+        uses: actions/setup-node@v5
+        with:
+          node-version: '24'
+      - name: Set up Python
+        uses: actions/setup-python@v6
+        with:
+          python-version: '3.11'
+      - name: Test extension logic
+        run: node --test tests/*.test.js
+      - name: Test native bridge and packaging
+        run: python -m unittest discover -s tests -p 'test_*.py'
+      - name: Build extension package
+        run: python dev/package.py
+      - name: Upload tested package
+        uses: actions/upload-artifact@v4
+        with:
+          name: chromium-extension
+          path: dist/steam-localization-badge-*.zip
+          if-no-files-found: error
+          retention-days: 14
+
+  windows-native-host:
+    runs-on: windows-latest
+    steps:
+      - name: Check out source
+        uses: actions/checkout@v5
+      - name: Set up Python
+        uses: actions/setup-python@v6
+        with:
+          python-version: '3.11'
+      - name: Test native host and package
+        run: python -m unittest discover -s tests -p 'test_*.py'
+      - name: Build setup archive
+        run: python dev/package.py
+      - name: Test packaged native host installer
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $key = 'HKCU:\Software\Google\Chrome\NativeMessagingHosts\com.steam_localization_badge.lbk'
+          if (Test-Path $key) { throw 'Refusing to overwrite an existing native host registration.' }
+          $originalLocalAppData = $env:LOCALAPPDATA
+          $env:LOCALAPPDATA = Join-Path $env:RUNNER_TEMP 'slb-native-test'
+          $setup = Join-Path $env:RUNNER_TEMP 'slb-setup-test'
+          try {
+            Expand-Archive -Path native/lbk-setup.zip -DestinationPath $setup
+            $first = 'a' * 32
+            $second = 'b' * 32
+            & powershell -NoProfile -ExecutionPolicy Bypass -File (Join-Path $setup 'install.ps1') -ExtensionId $first
+            if ($LASTEXITCODE -ne 0) { throw 'First installation failed.' }
+            & powershell -NoProfile -ExecutionPolicy Bypass -File (Join-Path $setup 'install.ps1') -ExtensionId $second
+            if ($LASTEXITCODE -ne 0) { throw 'Second installation failed.' }
+            $manifestPath = (Get-Item $key).GetValue('')
+            $manifest = Get-Content -Raw -Encoding UTF8 $manifestPath | ConvertFrom-Json
+            if ($manifest.allowed_origins.Count -ne 2 -or "chrome-extension://$first/" -notin $manifest.allowed_origins -or "chrome-extension://$second/" -notin $manifest.allowed_origins) { throw 'Extension origins were not preserved.' }
+            if (-not (Test-Path $manifest.path)) { throw 'Native host command is missing.' }
+          } finally {
+            if (Test-Path $key) { Remove-Item $key -Recurse -Force }
+            $env:LOCALAPPDATA = $originalLocalAppData
+            Remove-Item $setup -Recurse -Force -ErrorAction SilentlyContinue
+          }

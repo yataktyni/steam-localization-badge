@@ -1,0 +1,150 @@
+// Experimental Steam library cover matching, adapted from decky-lang-badge ThumbnailPatch.ts at 5ea78967df527934c1d2381bdcda55f47ce32ffe.
+(async () => {
+  const settings = await chrome.storage.local.get({ showTiles: true, showLbk: true, enableKuli: true, tilePosition: 'top-right', targetLanguage: 'uk', trophyUnlocked: false });
+  if (!settings.showTiles) return;
+  const languageCode = resolveLanguage(settings.targetLanguage === 'ru' && !settings.trophyUnlocked ? 'uk' : settings.targetLanguage, typeof navigator === 'undefined' ? '' : navigator.language);
+  const language = SLB_LANGUAGES[languageCode];
+  const attached = new Map();
+  const results = new Map();
+  const pending = new Set();
+  const queue = [];
+  const visibleCards = new Set();
+  let running = 0;
+  let pausedUntil = 0;
+  let timer;
+  let scanTimer;
+  let hostUnavailable = false;
+
+  function appId(card) {
+    if (card.querySelector('video')) return null;
+    for (const image of card.querySelectorAll('img')) {
+      const src = image.currentSrc || image.src || '';
+      if (/screenshot|recording|timeline|steamusercontent|steamuserimages|\/ugc\/|library_hero|\/icon/i.test(src)) continue;
+      const match = src.match(/\/(?:apps|assets)\/(\d+)\/[^?#]*(?:library_600x900|library_hero_2x|capsule|header)/i);
+      if (match) return match[1];
+    }
+    return null;
+  }
+
+  function apply(card, id) {
+    if (!card.isConnected || attached.get(card) !== id) return;
+    card.querySelector('.steam-localization-tile')?.remove();
+    const status = results.has(id) ? results.get(id) : pending.has(id) ? 'pending' : null;
+    if (!status) return;
+    const badge = document.createElement('span');
+    badge.className = 'steam-localization-tile';
+    badge.dataset.position = settings.tilePosition;
+    badge.dataset.flag = language.flag;
+    badge.dataset.status = status;
+    badge.title = status === 'pending' ? slbText(languageCode, 'checking') : status === 'official' ? `${slbText(languageCode, 'official')}: ${language.name}` : languageCode === 'ru' ? 'Перевод сообщества' : 'Український переклад спільноти';
+    badge.setAttribute('aria-label', badge.title);
+    card.appendChild(badge);
+  }
+
+  function processQueue() {
+    timer = undefined;
+    if (Date.now() < pausedUntil) {
+      timer = setTimeout(processQueue, pausedUntil - Date.now());
+      return;
+    }
+    while (running < 4 && queue.length) {
+      const id = queue.shift();
+      if (![...attached].some(([card, cardId]) => cardId === id && visibleCards.has(card))) {
+        pending.delete(id);
+        continue;
+      }
+      running++;
+      (async () => {
+        try {
+          const lbkPromise = languageCode === 'uk' && settings.showLbk && !hostUnavailable
+            ? chrome.runtime.sendMessage({ type: 'lbk-lookup', id }).catch(() => ({ error: 'host_unavailable' })) : null;
+          const steam = await chrome.runtime.sendMessage({ type: 'steam-languages', id, language: languageCode }).catch(() => null);
+          if (steam?.rateLimited) {
+            queue.unshift(id);
+            pausedUntil = Date.now() + 60000;
+            return;
+          }
+
+          let status = steam?.official ? 'official' : null;
+          if (!status && lbkPromise) {
+            try {
+              const lbk = await lbkPromise;
+              if (lbk?.error === 'host_unavailable') hostUnavailable = true;
+              if (lbk?.catalog === 'available' && lbk.translations?.length) status = 'lbk';
+            } catch { hostUnavailable = true; }
+          }
+          if (typeof steam?.official !== 'boolean' && !status) throw new Error('Steam unavailable');
+          if (!status && languageCode === 'ru') {
+            const trophy = await chrome.runtime.sendMessage({ type: 'trophy-lookup', id, name: steam.name });
+            if (!trophy || trophy.error) throw new Error('Catalog unavailable');
+            if (trophy.url) status = 'community';
+          }
+          if (!status && languageCode === 'uk' && settings.enableKuli && typeof steam.name === 'string' && steam.name.trim()) {
+            const kuli = await chrome.runtime.sendMessage({ type: 'find-kuli', name: steam.name });
+            if (!kuli || kuli.error) throw new Error('Kuli unavailable');
+            status = kuli.result?.status || null;
+          }
+          results.set(id, status);
+          pending.delete(id);
+          for (const [card, cardId] of attached) if (cardId === id) apply(card, id);
+        } catch {
+          pending.delete(id);
+          for (const [card, cardId] of attached) if (cardId === id) apply(card, id);
+        } finally {
+          running--;
+          if (queue.length && !timer) processQueue();
+        }
+      })();
+    }
+  }
+
+  const visible = new IntersectionObserver(entries => {
+    for (const entry of entries) {
+      const card = entry.target;
+      if (!entry.isIntersecting) { visibleCards.delete(card); continue; }
+      visibleCards.add(card);
+      const id = attached.get(card);
+      if (!id) continue;
+      apply(card, id);
+      if (!results.has(id) && !pending.has(id)) {
+        pending.add(id);
+        apply(card, id);
+        queue.push(id);
+        if (!timer) processQueue();
+      }
+    }
+  });
+
+  function scan() {
+    for (const [card, id] of attached) {
+      if (!card.isConnected || appId(card) !== id) {
+        visible.unobserve(card);
+        visibleCards.delete(card);
+        card.querySelector('.steam-localization-tile')?.remove();
+        if (card.dataset.localizationOriginalPosition !== undefined) {
+          card.style.position = card.dataset.localizationOriginalPosition;
+          delete card.dataset.localizationOriginalPosition;
+        }
+        attached.delete(card);
+      }
+    }
+    document.querySelectorAll('[role="gridcell"], [role="listitem"]').forEach(card => {
+      if (attached.has(card)) return;
+      const id = appId(card);
+      if (!id || !card.querySelector('img')) return;
+      if (getComputedStyle(card).position === 'static') {
+        card.dataset.localizationOriginalPosition = card.style.position;
+        card.style.position = 'relative';
+      }
+      attached.set(card, id);
+      visible.observe(card);
+    });
+  }
+  new MutationObserver(mutations => {
+    if (mutations.some(mutation => [...mutation.addedNodes].some(node => node.nodeType === 1 && !node.classList.contains('steam-localization-tile')))) {
+      clearTimeout(scanTimer);
+      scanTimer = setTimeout(scan, 200);
+    }
+  }).observe(document.body, { childList: true, subtree: true });
+  scan();
+})();

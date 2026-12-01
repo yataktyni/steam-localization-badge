@@ -1,0 +1,46 @@
+name: Prepare release
+
+on:
+  push:
+    tags: ['v*']
+
+permissions:
+  contents: read
+
+jobs:
+  verify:
+    uses: ./.github/workflows/ci.yml
+
+  draft-release:
+    needs: verify
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - name: Check out tagged source
+        uses: actions/checkout@v5
+      - name: Set up Python
+        uses: actions/setup-python@v6
+        with:
+          python-version: '3.11'
+      - name: Check tag matches manifest version
+        env:
+          RELEASE_TAG: ${{ github.ref_name }}
+        run: python dev/release_version.py "$RELEASE_TAG"
+      - name: Download tested package
+        uses: actions/download-artifact@v4
+        with:
+          name: chromium-extension
+          path: dist
+      - name: Create draft release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          RELEASE_TAG: ${{ github.ref_name }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          package="dist/steam-localization-badge-${RELEASE_TAG#v}.zip"
+          test -f "$package"
+          (cd dist && sha256sum "$(basename "$package")" > SHA256SUMS.txt)
+          gh release create "$RELEASE_TAG" "$package" dist/SHA256SUMS.txt \
+            --verify-tag --draft --title "$RELEASE_TAG" --generate-notes

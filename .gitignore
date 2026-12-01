@@ -1,0 +1,27 @@
+# Dependencies and generated output
+node_modules/
+dist/
+coverage/
+.dev-extension/
+__pycache__/
+*.py[cod]
+*.zip
+native/.lbk-setup-*
+
+# Local notes, agent state, and editor files
+.agent/
+.agents/
+.kilocode/
+.vscode/
+.idea/
+*.code-workspace
+*.swp
+.DS_Store
+Thumbs.db
+
+# Local configuration and credentials
+.env
+.env.*
+*.pem
+*.key
+*.log

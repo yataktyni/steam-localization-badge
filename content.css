@@ -1,0 +1,114 @@
+.apphub_AppName .steam-localization-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  vertical-align: middle;
+  margin: 0 0 0 10px;
+  padding: 4px 8px;
+  border-radius: 4px;
+  background: #46525e;
+  color: #fff;
+  font-size: 13px;
+  font-weight: bold;
+  line-height: 1.4;
+  white-space: normal;
+}
+.steam-localization-badge::before, .steam-localization-tile::before {
+  content: "";
+  display: inline-block;
+  flex: none;
+  width: 20px;
+  height: 13px;
+  vertical-align: middle;
+  background: url("chrome-extension://__MSG_@@extension_id__/flag-ukraine.png") center / cover no-repeat;
+  border-radius: 2px;
+}
+.apphub_AppName .steam-localization-badge[data-status="official"] { background: #237d39; }
+.apphub_AppName .steam-localization-badge[data-status="none"] { background: #913942; }
+.apphub_AppName .steam-localization-badge[data-status="community"] { background: #ffc107; color: #111; }
+.apphub_AppName .steam-localization-badge a,
+.apphub_AppName .steam-localization-badge a:hover,
+.apphub_AppName .steam-localization-badge a:visited { color: inherit; }
+.apphub_AppName .steam-localization-badge a { text-decoration: none; }
+.apphub_AppName .steam-localization-badge:has(a:hover) {
+  color: #fff;
+  background: linear-gradient(-60deg, #417a9b 5%, #67c1f5 95%);
+}
+.apphub_AppName .steam-localization-badge a:hover { color: #fff !important; text-decoration: none !important; }
+.apphub_AppName .steam-localization-badge a:focus-visible { outline: 2px solid currentColor; outline-offset: 2px; }
+.apphub_AppName .steam-localization-badge[data-type="icon"] { font-size: 0; }
+.steam-localization-tile {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  position: absolute;
+  top: 6px;
+  right: 6px;
+  z-index: 4;
+  pointer-events: none;
+  border-radius: 4px;
+  padding: 4px 6px;
+  line-height: 1;
+  background: #237d39;
+}
+.steam-localization-tile[data-position="top-left"] { left: 6px; right: auto; }
+.steam-localization-tile[data-position="bottom-right"] { top: auto; bottom: 6px; }
+.steam-localization-tile[data-position="bottom-left"] { top: auto; left: 6px; right: auto; bottom: 6px; }
+.steam-localization-tile[data-status="community"],
+.steam-localization-tile[data-status="lbk"] { background: #ffc107; }
+.apphub_AppName .steam-localization-badge[data-type="icon"] { position: relative; }
+.apphub_AppName .steam-localization-badge[data-type="icon"] a { position: absolute; inset: 0; }
+
+.apphub_AppName a.steam-localization-lbk-link {
+  vertical-align: middle;
+  margin-left: 5px;
+  padding: 4px 7px;
+  font-size: 12px;
+  font-weight: bold;
+  line-height: 1.4;
+}
+.apphub_AppName a.steam-localization-lbk-link:focus-visible { outline: 2px solid #fff; outline-offset: 2px; }
+
+.apphub_AppName .steam-localization-lbk-select {
+  max-width: 180px;
+  margin-left: 5px;
+  padding: 4px;
+  vertical-align: middle;
+  font-size: 12px;
+}
+
+/* Keep search suggestions' badges on their cover images, away from the title and price. */
+a.match .match_img:has(> .steam-localization-tile) { position: relative; }
+a.match .match_img > .steam-localization-tile { top: 3px; right: 3px; left: auto; bottom: auto; }
+
+.steam-localization-badge[data-flag="bg"]::before, .steam-localization-tile[data-flag="bg"]::before { background-image: url("chrome-extension://__MSG_@@extension_id__/flags/bg.svg"); }
+.steam-localization-badge[data-flag="br"]::before, .steam-localization-tile[data-flag="br"]::before { background-image: url("chrome-extension://__MSG_@@extension_id__/flags/br.svg"); }
+.steam-localization-badge[data-flag="cn"]::before, .steam-localization-tile[data-flag="cn"]::before { background-image: url("chrome-extension://__MSG_@@extension_id__/flags/cn.svg"); }
+.steam-localization-badge[data-flag="cz"]::before, .steam-localization-tile[data-flag="cz"]::before { background-image: url("chrome-extension://__MSG_@@extension_id__/flags/cz.svg"); }
+.steam-localization-badge[data-flag="de"]::before, .steam-localization-tile[data-flag="de"]::before { background-image: url("chrome-extension://__MSG_@@extension_id__/flags/de.svg"); }
+.steam-localization-badge[data-flag="dk"]::before, .steam-localization-tile[data-flag="dk"]::before { background-image: url("chrome-extension://__MSG_@@extension_id__/flags/dk.svg"); }
+.steam-localization-badge[data-flag="es"]::before, .steam-localization-tile[data-flag="es"]::before { background-image: url("chrome-extension://__MSG_@@extension_id__/flags/es.svg"); }
+.steam-localization-badge[data-flag="fi"]::before, .steam-localization-tile[data-flag="fi"]::before { background-image: url("chrome-extension://__MSG_@@extension_id__/flags/fi.svg"); }
+.steam-localization-badge[data-flag="fr"]::before, .steam-localization-tile[data-flag="fr"]::before { background-image: url("chrome-extension://__MSG_@@extension_id__/flags/fr.svg"); }
+.steam-localization-badge[data-flag="gb"]::before, .steam-localization-tile[data-flag="gb"]::before { background-image: url("chrome-extension://__MSG_@@extension_id__/flags/gb.svg"); }
+.steam-localization-badge[data-flag="gr"]::before, .steam-localization-tile[data-flag="gr"]::before { background-image: url("chrome-extension://__MSG_@@extension_id__/flags/gr.svg"); }
+.steam-localization-badge[data-flag="hu"]::before, .steam-localization-tile[data-flag="hu"]::before { background-image: url("chrome-extension://__MSG_@@extension_id__/flags/hu.svg"); }
+.steam-localization-badge[data-flag="id"]::before, .steam-localization-tile[data-flag="id"]::before { background-image: url("chrome-extension://__MSG_@@extension_id__/flags/id.svg"); }
+.steam-localization-badge[data-flag="it"]::before, .steam-localization-tile[data-flag="it"]::before { background-image: url("chrome-extension://__MSG_@@extension_id__/flags/it.svg"); }
+.steam-localization-badge[data-flag="jp"]::before, .steam-localization-tile[data-flag="jp"]::before { background-image: url("chrome-extension://__MSG_@@extension_id__/flags/jp.svg"); }
+.steam-localization-badge[data-flag="kr"]::before, .steam-localization-tile[data-flag="kr"]::before { background-image: url("chrome-extension://__MSG_@@extension_id__/flags/kr.svg"); }
+.steam-localization-badge[data-flag="nl"]::before, .steam-localization-tile[data-flag="nl"]::before { background-image: url("chrome-extension://__MSG_@@extension_id__/flags/nl.svg"); }
+.steam-localization-badge[data-flag="no"]::before, .steam-localization-tile[data-flag="no"]::before { background-image: url("chrome-extension://__MSG_@@extension_id__/flags/no.svg"); }
+.steam-localization-badge[data-flag="pl"]::before, .steam-localization-tile[data-flag="pl"]::before { background-image: url("chrome-extension://__MSG_@@extension_id__/flags/pl.svg"); }
+.steam-localization-badge[data-flag="pt"]::before, .steam-localization-tile[data-flag="pt"]::before { background-image: url("chrome-extension://__MSG_@@extension_id__/flags/pt.svg"); }
+.steam-localization-badge[data-flag="ro"]::before, .steam-localization-tile[data-flag="ro"]::before { background-image: url("chrome-extension://__MSG_@@extension_id__/flags/ro.svg"); }
+.steam-localization-badge[data-flag="sa"]::before, .steam-localization-tile[data-flag="sa"]::before { background-image: url("chrome-extension://__MSG_@@extension_id__/flags/sa.svg"); }
+.steam-localization-badge[data-flag="se"]::before, .steam-localization-tile[data-flag="se"]::before { background-image: url("chrome-extension://__MSG_@@extension_id__/flags/se.svg"); }
+.steam-localization-badge[data-flag="th"]::before, .steam-localization-tile[data-flag="th"]::before { background-image: url("chrome-extension://__MSG_@@extension_id__/flags/th.svg"); }
+.steam-localization-badge[data-flag="tr"]::before, .steam-localization-tile[data-flag="tr"]::before { background-image: url("chrome-extension://__MSG_@@extension_id__/flags/tr.svg"); }
+.steam-localization-badge[data-flag="tw"]::before, .steam-localization-tile[data-flag="tw"]::before { background-image: url("chrome-extension://__MSG_@@extension_id__/flags/tw.svg"); }
+.steam-localization-badge[data-flag="ua"]::before, .steam-localization-tile[data-flag="ua"]::before { background-image: url("chrome-extension://__MSG_@@extension_id__/flags/ua.svg"); }
+.steam-localization-badge[data-flag="un"]::before, .steam-localization-tile[data-flag="un"]::before { background-image: url("chrome-extension://__MSG_@@extension_id__/flags/un.svg"); }
+.steam-localization-badge[data-flag="vn"]::before, .steam-localization-tile[data-flag="vn"]::before { background-image: url("chrome-extension://__MSG_@@extension_id__/flags/vn.svg"); }
+
+.steam-localization-tile[data-status="pending"] { background: #596675; opacity: .8; }

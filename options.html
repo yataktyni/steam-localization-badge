@@ -1,0 +1,55 @@
+<!doctype html>
+<html lang="uk">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Steam Localization Badge</title>
+  <link rel="stylesheet" href="options.css">
+  <script src="languages.js" defer></script>
+  <script src="translations.js" defer></script>
+  <script src="options.js" defer></script>
+</head>
+<body>
+  <main class="layout">
+    <header class="hero">
+      <div><span class="eyebrow">STEAM LOCALIZATION BADGE</span><h1 data-copy="heroTitle">Ігри вашою мовою</h1><p data-copy="heroIntro">Налаштуйте бейджі локалізації для Steam Store та Steam Community.</p></div>
+      <span class="version" id="version"></span>
+    </header>
+    <div class="columns">
+      <div class="stack">
+        <section class="card" aria-labelledby="display-heading">
+          <h2 id="display-heading" data-copy="display">Відображення</h2>
+          <label class="field" for="targetLanguage"><span data-i18n="target_language">Мова локалізації / Target language</span></label>
+          <select id="targetLanguage"></select>
+          <label class="toggle"><span><strong data-i18n="show_on_store">Сторінки ігор</strong><small data-copy="pagesHelp">Показувати статус біля назви гри</small></span><input type="checkbox" id="showPages"></label>
+          <label class="toggle"><span><strong data-i18n="show_on_thumbnails">Картки ігор</strong><small data-copy="tilesHelp">Бейдж на видимих обкладинках</small></span><input type="checkbox" id="showTiles"></label>
+          <label class="field" for="tilePosition"><span data-i18n="badge_position">Положення на картках</span></label>
+          <select id="tilePosition"><option value="top-right" data-i18n="top_right">Вгорі праворуч</option><option value="top-left" data-i18n="top_left">Вгорі ліворуч</option><option value="bottom-right" data-i18n="bottom_right">Внизу праворуч</option><option value="bottom-left" data-i18n="bottom_left">Внизу ліворуч</option></select>
+          <label class="field" for="badgeType"><span data-i18n="badge_type">Бейдж на сторінці гри</span></label>
+          <select id="badgeType"><option value="full" data-i18n="type_full">Прапор і текст</option><option value="icon" data-i18n="type_default">Лише прапор</option></select>
+          <p id="status" class="notice" role="status" aria-live="polite" data-copy="refreshHelp">Після зміни налаштувань оновіть сторінку Steam.</p>
+        </section>
+        <section id="communityResources" class="card" aria-labelledby="community-heading" hidden><h2 id="community-heading" data-i18n="community">Спільнота</h2><div id="communityLinks"></div></section>
+        <section id="ukrainianSources" class="card" aria-labelledby="sources-heading" hidden>
+          <h2 id="sources-heading" data-copy="sources">Джерела перекладів</h2>
+          <p class="muted" data-copy="sourcesHelp">Kuli та LBK перевіряються для української мови.</p>
+          <label class="toggle"><span><strong>Kuli</strong><small data-copy="kuliHelp">Шукати переклади спільноти</small></span><input type="checkbox" id="enableKuli"></label>
+          <label class="toggle"><span><strong>LBK Launcher</strong><small data-copy="lbkHelp">Показувати посилання та перевіряти локальний каталог</small></span><input type="checkbox" id="showLbk"></label>
+          <div class="connection"><span id="bridgeStatus" role="status">Перевіряємо локальний міст...</span><button type="button" id="checkBridge" class="text-button" data-copy="checkAgain">Перевірити знову</button></div>
+          <details><summary data-copy="setupTitle">Налаштувати LBK у Windows</summary>
+            <ol><li><span data-copy="setupPython">Встановіть Python 3 з компонентом py, якщо його ще немає.</span></li><li><a href="native/lbk-setup.zip" download="lbk-setup.zip" data-copy="downloadBridge">Завантажте набір мосту</a> <span data-copy="extractBridge">та розпакуйте ZIP у зручну папку.</span></li><li data-copy="setupCommand">Скопіюйте команду нижче, запустіть її в PowerShell і вкажіть шлях до розпакованої папки.</li><li data-copy="setupRefresh">Оновіть розширення і сторінку гри.</li></ol>
+            <button type="button" id="copySetup" data-copy="copySetup">Скопіювати команду PowerShell</button><span id="copyStatus" role="status" aria-live="polite"></span>
+            <p class="muted" data-copy="bridgeHelp">Міст реєструється для поточного користувача Windows і читає локальну базу LBK. Автоматичне виконання програм із розширення недоступне.</p>
+          </details>
+          <a class="inline-link" href="https://lbklauncher.com/setup" target="_blank" rel="noopener noreferrer" data-copy="downloadLbk">Завантажити LBK Launcher ↗</a>
+        </section>
+      </div>
+      <aside class="stack">
+        <section class="card support"><span class="eyebrow"><span data-copy="supportEyebrow">ПІДТРИМАТИ ПРОЄКТ</span></span><h2 data-copy="supportTitle">Подобається розширення?</h2><p data-copy="supportHelp">Підтримка допомагає розвивати проєкт і його версію для Steam Deck.</p><a class="button primary" href="https://ko-fi.com/yataktyni/tip" target="_blank" rel="noopener noreferrer"><span data-i18n="support_on_kofi">Підтримати на Ko-fi</span> ↗</a><a class="button secondary" href="https://nowpayments.io/donation/yataktyni" target="_blank" rel="noopener noreferrer" data-copy="cryptoSupport">Підтримати криптовалютою ↗</a></section>
+        <section class="card"><h2><span data-i18n="promo_code">Промокод</span></h2><div id="promoLocked" hidden><p class="muted" data-copy="trophyHelp">Відкрийте особливу трофейну мову за промокодом. Одноразовий код прив’язується до цього профілю розширення.</p><p><span data-copy="promoContact">Щоб отримати промокод, напишіть у X</span> <a class="inline-link" href="https://x.com/yataktyni" target="_blank" rel="noopener noreferrer">@yataktyni ↗</a></p><form id="promoForm"><label for="promoCode" data-i18n="promo_code">Промокод</label><input id="promoCode" type="text" autocomplete="off" maxlength="32" spellcheck="false"><button type="submit" id="promoSubmit" data-i18n="promo_activate">Активувати</button></form></div><p id="promoActivated" class="promo-activated" role="status" hidden><span aria-hidden="true">✓</span> <span data-i18n="promo_success">Трофейну мову розблоковано</span></p><p id="promoStatus" role="status" aria-live="polite">Перевіряємо стан активації...</p></section>
+        <section class="card"><h2 data-copy="about">Про проєкт</h2><p class="muted" data-copy="aboutHelp">Автор розширення з відкритим кодом: Yataktyni. Проєкт не пов’язаний зі Steam, Kuli або LBK Launcher.</p><a class="inline-link" href="https://github.com/yataktyni/steam-localization-badge" target="_blank" rel="noopener noreferrer" data-copy="extensionSource">Код розширення ↗</a><a class="inline-link" href="https://github.com/yataktyni/decky-lang-badge" target="_blank" rel="noopener noreferrer" data-copy="deckySource">Версія для Steam Deck ↗</a></section>
+      </aside>
+    </div>
+  </main>
+</body>
+</html>

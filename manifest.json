@@ -1,0 +1,95 @@
+{
+  "manifest_version": 3,
+  "name": "Steam Localization Badge",
+  "version": "0.2.9",
+  "description": "Shows language support and community translations on Steam game pages and cards.",
+  "content_scripts": [
+    {
+      "matches": [
+        "https://store.steampowered.com/app/*",
+        "https://steamcommunity.com/app/*"
+      ],
+      "js": [
+        "languages.js",
+        "translations.js",
+        "content.js"
+      ],
+      "css": [
+        "content.css"
+      ]
+    },
+    {
+      "matches": [
+        "https://store.steampowered.com/*",
+        "https://steamcommunity.com/id/*/games*",
+        "https://steamcommunity.com/profiles/*/games*"
+      ],
+      "js": [
+        "languages.js",
+        "translations.js",
+        "tiles.js"
+      ],
+      "css": [
+        "content.css"
+      ]
+    },
+    {
+      "matches": [
+        "https://steamloopback.host/*"
+      ],
+      "js": [
+        "languages.js",
+        "translations.js",
+        "library.js"
+      ],
+      "css": [
+        "content.css"
+      ]
+    }
+  ],
+  "host_permissions": [
+    "https://kuli.com.ua/*",
+    "https://store.steampowered.com/*",
+    "https://decky-promo.hungryrabbitjam.workers.dev/*",
+    "https://www.zoneofgames.ru/*"
+  ],
+  "background": {
+    "service_worker": "background.js"
+  },
+  "permissions": [
+    "storage",
+    "nativeMessaging"
+  ],
+  "options_ui": {
+    "page": "options.html",
+    "open_in_tab": true
+  },
+  "action": {
+    "default_title": "Steam Localization Badge",
+    "default_icon": {
+      "16": "icons/icon16.png",
+      "32": "icons/icon32.png"
+    }
+  },
+  "web_accessible_resources": [
+    {
+      "resources": [
+        "flag-ukraine.png",
+        "flags/*.svg"
+      ],
+      "matches": [
+        "https://store.steampowered.com/*",
+        "https://steamcommunity.com/*",
+        "https://steamloopback.host/*"
+      ]
+    }
+  ],
+  "icons": {
+    "16": "icons/icon16.png",
+    "32": "icons/icon32.png",
+    "48": "icons/icon48.png",
+    "128": "icons/icon128.png"
+  },
+  "homepage_url": "https://github.com/yataktyni/steam-localization-badge",
+  "author": "Yataktyni"
+}
