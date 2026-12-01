@@ -1,57 +1,135 @@
-# Steam Localization Badge
+# 🌐 Steam Localization Badge
 
-A Chromium extension by **Yataktyni**, based on [Decky Localization Badge](https://github.com/yataktyni/decky-lang-badge). It shows Steam's official language support on game pages and visible cards. Ukrainian results can also use Kuli and the user's local LBK Launcher catalog. The optional trophy language uses the same promotional-code service and community sources as the Decky plugin. Its additional source lookup uses exact game titles on game pages; ambiguous matches are not automatically selected.
+[![GitHub stars](https://img.shields.io/github/stars/yataktyni/steam-localization-badge?style=flat&logo=github)](https://github.com/yataktyni/steam-localization-badge/stargazers)
+[![GitHub release](https://img.shields.io/github/v/release/yataktyni/steam-localization-badge)](https://github.com/yataktyni/steam-localization-badge/releases)
+[![License: GPL v3](https://img.shields.io/badge/License-GPL%20v3-blue.svg)](LICENSE)
 
-The extension offers the 29 regular target languages from Decky, an auto option, and the promotional trophy language. Automatic community lookup currently covers Ukrainian and the optional trophy language. Settings also provide language-specific community portal links where available, without asserting that a translation exists. Some interface text remains Ukrainian or English.
+**Steam Localization Badge** is a Chromium extension by **Yataktyni** that shows game language support on Steam pages and cards. It brings ideas from [Decky Localization Badge](https://github.com/yataktyni/decky-lang-badge) to Chromium browsers and Steam Store via Extendium.
 
-## Install for development
+[🇺🇦 Українська](#-українська) · [Features](#-features) · [Installation](#-installation) · [Support the project](#-support--links)
 
-1. Open `chrome://extensions` or `vivaldi://extensions`, enable Developer mode and choose **Load unpacked**.
-2. Run `python3 dev/package.py` once to generate the LBK setup archive, then select this repository directory. Alternatively, run `python3 dev/watch.py` and select `.dev-extension`.
-3. Reload the extension and Steam page after source changes. Automatic reload is disabled.
+## ✨ Features
 
-Click the extension icon for settings, donation links and the optional Windows LBK setup guide. The guide downloads a setup archive containing the native host; the user extracts it and runs the displayed PowerShell command. Python 3 with the Windows `py` launcher is required. The browser extension cannot silently install native software.
+- **🌍 29 Steam languages**: choose a target language or automatically follow the browser language. The optional trophy language can be unlocked with a promo code. Some settings text currently falls back to English or Ukrainian.
+- **🎮 Game pages and cards**: see official language support on Steam Store game pages, supported Store cards, search results and suggestions, wishlists, Steam Community game hubs and supported profile game lists. Cards load as they become visible.
+- **🇺🇦 Community translations**: for Ukrainian, optionally check [Kuli](https://kuli.com.ua/) and the local [LBK Launcher](https://lbklauncher.com/) catalog. Kuli and LBK controls are available when Ukrainian is selected.
+- **🧩 LBK Launcher integration on Windows**: an optional local bridge checks the installed LBK catalog and opens a matching translation in the launcher. If the bridge detects no registered launcher, the button leads to LBK setup. If the bridge or catalog cannot be reached, the general LBK catalog opens instead. A working catalog with no matching game hides the game-page LBK button.
+- **🛠️ Flexible display**: toggle badges on pages or cards, choose one of four card corners, and choose a flag with text or a flag-only badge on game pages. Refresh the Steam page after changing settings.
+- **🔗 Community resources**: the settings page links to available language-specific portals. A portal link does not imply that a translation exists for a particular game.
+- **🎁 Trophy language**: contact [@yataktyni on X](https://x.com/yataktyni) for a promo code. An activated single-use code is tied to the extension profile. Game-page community lookup uses exact titles and does not select ambiguous matches.
 
-The Store integration supports Chromium browsers and Steam through Extendium. Steam library cover support remains experimental; library game details are not implemented.
+Steam Store also works inside Steam through Extendium. Steam library cover support is experimental; library game details are not implemented.
 
-## LBK bridge
+## 📥 Installation
 
-The Windows installer copies the host to `%LOCALAPPDATA%\SteamLocalizationBadge\native` and registers it for the current user under `HKCU\Software\Google\Chrome\NativeMessagingHosts\com.steam_localization_badge.lbk`. Multiple extension IDs are preserved when adding a new one. The host checks the `lbk://` handler and reads `%APPDATA%\lbk-launcher\lbk.db` or `%APPDATA%\LBK Launcher\lbk.db` read-only. It receives a Steam AppID locally and does not upload the database. When requested, it verifies the selected translation against the local database before opening LBK. Rerun the installer after host changes.
+The Chrome Web Store listing is not available yet. For development, load the extension unpacked:
 
-If the bridge reports that the LBK protocol handler is absent, the button links to the LBK setup page. An absent handler can also mean a portable or unregistered installation. If the bridge or catalog is unavailable, the extension cannot determine installation state and links to the general LBK catalog. If a working catalog has no match, the game-page LBK button is hidden.
+1. Clone or download this repository. Run `python3 dev/package.py` once to generate the LBK setup archive.
+2. Open `chrome://extensions` or `vivaldi://extensions`, enable **Developer mode**, and select **Load unpacked**.
+3. Select the repository folder. Alternatively, run `python3 dev/watch.py` and select `.dev-extension`.
+4. Click the extension icon to open settings. After source changes, reload the extension in the browser and refresh Steam pages manually.
 
-To remove the bridge, delete the registry key above and `%LOCALAPPDATA%\SteamLocalizationBadge\native`.
+To use the Store integration in the Steam client, install the extension through Extendium. Availability of individual Steam surfaces depends on Extendium and the client interface.
 
-## Preparing a release
+### 🧩 Set up LBK on Windows
 
-Run the checks below and review the generated ZIP. GitHub Actions runs the same checks on pushes and pull requests, including a Windows native-host installer smoke test. A tag matching the manifest version, such as `v0.2.9`, runs the checks and creates a **draft** GitHub release with the tested ZIP and its SHA-256 checksum. Review and publish the draft separately. Tags, releases, and Chrome Web Store submission are not created by the local build command.
+1. Install Python 3 with the Windows `py` launcher and [LBK Launcher](https://lbklauncher.com/setup).
+2. In extension settings, select Ukrainian and open **Set up LBK on Windows**.
+3. Download and extract the bridge ZIP, then copy the displayed command and run it in PowerShell, supplying the extracted folder path.
+4. Reload the extension and the Steam page. The settings page can check the bridge connection again.
 
-Chrome Web Store publication is a separate process and requires a verified listing, privacy disclosures, a public privacy policy URL, and store assets.
+The installer registers the bridge for the current Windows user. It reads the local LBK database without uploading it and opens a selected translation only after checking the local catalog. Run the installer again when the host changes. Unregistered or portable launcher installations may not be detected. The extension cannot install native software silently.
 
-## Data and sources
+To remove the bridge, delete `%LOCALAPPDATA%\SteamLocalizationBadge\native` and the registry key `HKCU\Software\Google\Chrome\NativeMessagingHosts\com.steam_localization_badge.lbk`.
 
-Steam app IDs are sent to the Steam Store API. For Ukrainian, game titles can be sent to Kuli when official support and local LBK data do not resolve a result; Kuli receives the connection IP. Visible cards can trigger these requests. The trophy language may send the game title to a third-party translation index; the index receives the connection IP. The index may be unreachable depending on the network; redeeming a promo code sends the code and a randomly generated profile claim to the promotion service. A single-use code is tied to that claim, so activation in Decky does not automatically unlock another browser profile.
+## 🔒 Data and privacy
 
-Flag icons in `flags/` are from [flag-icons](https://github.com/lipis/flag-icons) under the MIT license reproduced in `flags/LICENSE`. Adapted Decky logic identifies its source revision in the relevant files. The LBK site is not scraped.
+Steam AppIDs are sent to the Steam Store API. When enabled, Ukrainian community lookup may send game titles to Kuli; the optional trophy-language lookup may send titles to a third-party translation index. These services receive the connection IP and may be unavailable on some networks. Visible cards can trigger lookups.
 
-## Verification
+Promo activation sends the code and a randomly generated profile claim to the promotion service. A code activated in Decky does not automatically unlock a separate browser profile. The optional LBK bridge reads the local catalog on the user's computer; the LBK website is not scraped.
 
-```sh
+## 🛠️ Build and verification
+
+Requirements: Node.js, Python 3, and a Chromium-based browser. Windows LBK integration also requires the `py` launcher.
+
+```bash
 node --test tests/*.test.js
 python3 -m unittest discover -s tests -p 'test_*.py'
 python3 dev/package.py
 ```
 
-The project is under active development. Validate changes in the target browser and Steam environment before publishing.
+GitHub Actions checks pushes and pull requests, including the Windows bridge installer. A tag matching the manifest version creates a draft GitHub release with a ZIP and SHA-256 checksum. Publishing the draft and submitting to the Chrome Web Store are separate steps.
 
-## Українською
+## ❤️ Support & links
 
-Розширення показує підтримку мов Steam на сторінках і картках ігор. Доступні 29 звичайних мов із Decky та трофейна мова після активації промокоду. Для української додатково перевіряються Kuli та доступний локальний каталог LBK. Переклади спільноти для інших звичайних мов поки не перевіряються; частина тексту налаштувань ще українською або англійською.
+- [Support on Ko-fi](https://ko-fi.com/yataktyni/tip)
+- [Crypto donations via NOWPayments](https://nowpayments.io/donation/yataktyni)
+- [Contact Yataktyni on X](https://x.com/yataktyni)
+- [Decky Localization Badge for Steam Deck](https://github.com/yataktyni/decky-lang-badge)
+- [Kuli](https://kuli.com.ua/) · [LBK Launcher](https://lbklauncher.com/) · [LBK on GitHub](https://github.com/Vadko/lbk-launcher)
 
-Відкрийте налаштування через іконку розширення. Для LBK у Windows завантажте набір із вкладки налаштувань, розпакуйте його та виконайте скопійовану команду в PowerShell. Якщо міст не підключений, визначити наявність LBK неможливо: кнопка відкриє загальний каталог. Якщо міст працює, але протокол LBK не зареєстрований, кнопка веде на сторінку встановлення або налаштування LBK.
+---
 
-Після змін коду оновлюйте розширення в браузері та сторінку Steam вручну. Для релізу тег має відповідати версії в manifest; CI перевіряє код і створює чернетку GitHub-релізу з ZIP та контрольною сумою. Сторінки магазину підтримуються в Chromium-браузерах та Steam через Extendium. Бейджі бібліотеки Steam залишаються експериментальними.
+## 🇺🇦 Українська
 
-## License
+**Steam Localization Badge** від **Yataktyni** показує підтримку мов на сторінках і картках ігор Steam. Розширення використовує напрацювання [Decky Localization Badge](https://github.com/yataktyni/decky-lang-badge) для Chromium-браузерів і магазину Steam через Extendium.
 
-GPL-3.0-only. See [LICENSE](LICENSE). Third-party licenses: [flag-icons](flags/LICENSE) and [Ultimate Steam Enhancer](LICENSE-ultimate-steam-enhancer).
+### ✨ Можливості
+
+- **🌍 29 мов Steam**: вибір мови вручну або автоматично за мовою браузера. Додаткова трофейна мова відкривається промокодом. Частина текстів налаштувань поки відображається англійською або українською.
+- **🎮 Бейджі в Steam**: статус офіційної локалізації на сторінках ігор, підтримуваних картках магазину, у пошуку та його підказках, списку бажаного, центрах спільноти та підтримуваних списках ігор профілю. Картки перевіряються під час появи на екрані.
+- **🇺🇦 Переклади спільноти**: для української можна ввімкнути перевірку [Kuli](https://kuli.com.ua/) та локального каталогу [LBK Launcher](https://lbklauncher.com/). Налаштування цих джерел доступні для української мови.
+- **🧩 LBK у Windows**: необов'язковий локальний міст знаходить гру в каталозі LBK та відкриває вибраний переклад у лаунчері. Якщо міст не знаходить зареєстрованого лаунчера, кнопка веде на сторінку налаштування LBK. Якщо міст або каталог недоступні, відкривається загальний каталог. Якщо робочий каталог не містить гри, кнопка LBK на її сторінці приховується.
+- **🛠️ Налаштування вигляду**: окремі перемикачі для сторінок і карток, чотири кути для карток, прапор із текстом або лише прапор на сторінці гри. Після змін оновіть сторінку Steam.
+- **🔗 Ресурси спільноти**: у налаштуваннях є посилання на доступні портали для вибраної мови. Посилання саме по собі не підтверджує наявність перекладу гри.
+- **🎁 Трофейна мова**: за промокодом звертайтеся до [@yataktyni у X](https://x.com/yataktyni). Одноразовий код прив'язується до профілю розширення. Пошук перекладів на сторінці гри використовує точну назву й не вибирає неоднозначні результати автоматично.
+
+Магазин Steam також працює через Extendium у клієнті Steam. Бейджі обкладинок бібліотеки експериментальні, інтеграцію зі сторінками ігор бібліотеки ще не реалізовано.
+
+### 📥 Встановлення
+
+Публікація в Chrome Web Store ще попереду. Для розробки розширення можна завантажити розпакованим:
+
+1. Клонуйте або завантажте репозиторій і виконайте `python3 dev/package.py`, щоб створити архів налаштування LBK.
+2. Відкрийте `chrome://extensions` або `vivaldi://extensions`, увімкніть **режим розробника** і виберіть **Завантажити розпаковане розширення**.
+3. Вкажіть папку репозиторію. Інший варіант: запустіть `python3 dev/watch.py` і виберіть `.dev-extension`.
+4. Відкрийте налаштування через іконку розширення. Після змін коду оновлюйте розширення в браузері та сторінки Steam вручну.
+
+Для магазину у клієнті Steam встановіть розширення через Extendium. Доступність окремих частин інтерфейсу залежить від Extendium та клієнта Steam.
+
+### 🧩 Налаштування LBK у Windows
+
+1. Встановіть Python 3 із компонентом `py` та [LBK Launcher](https://lbklauncher.com/setup).
+2. У налаштуваннях розширення виберіть українську мову й відкрийте **Налаштувати LBK у Windows**.
+3. Завантажте та розпакуйте архів мосту. Скопіюйте запропоновану команду, запустіть її в PowerShell і вкажіть шлях до розпакованої папки.
+4. Оновіть розширення та сторінку Steam. Стан мосту можна перевірити в налаштуваннях.
+
+Міст реєструється для поточного користувача Windows, читає локальну базу LBK без її завантаження в мережу та перевіряє вибраний переклад перед відкриттям. Після оновлення файлів мосту запустіть встановлення повторно. Портативний або незареєстрований лаунчер може не визначитися.
+
+Для видалення мосту видаліть `%LOCALAPPDATA%\SteamLocalizationBadge\native` та ключ реєстру `HKCU\Software\Google\Chrome\NativeMessagingHosts\com.steam_localization_badge.lbk`.
+
+### 🔒 Дані та приватність
+
+AppID ігор надсилаються до Steam Store API. Залежно від налаштувань назви ігор можуть надсилатися до Kuli або стороннього каталогу трофейної мови; ці сервіси отримують IP-адресу з'єднання і можуть бути недоступні в окремих мережах. Запити можуть виконуватися для видимих карток.
+
+Для активації промокоду сервіс отримує код і випадково згенерований ідентифікатор профілю. Активація в Decky автоматично не переноситься до іншого профілю браузера. Міст LBK читає каталог локально, сайт LBK не сканується.
+
+### ❤️ Підтримка та посилання
+
+- [Підтримати на Ko-fi](https://ko-fi.com/yataktyni/tip)
+- [Підтримати криптовалютою через NOWPayments](https://nowpayments.io/donation/yataktyni)
+- [Зв'язатися з Yataktyni у X](https://x.com/yataktyni)
+- [Decky Localization Badge для Steam Deck](https://github.com/yataktyni/decky-lang-badge)
+- [Kuli](https://kuli.com.ua/) · [LBK Launcher](https://lbklauncher.com/) · [LBK на GitHub](https://github.com/Vadko/lbk-launcher)
+
+## 📊 Project statistics / Статистика проєкту
+
+[![Release downloads / Завантаження релізів](https://img.shields.io/github/downloads/yataktyni/steam-localization-badge/total)](https://github.com/yataktyni/steam-localization-badge/releases)
+
+[![Star history / Історія зірок](https://repostars.dev/api/embed?repo=yataktyni/steam-localization-badge&theme=dark)](https://repostars.dev/?repos=yataktyni/steam-localization-badge&theme=dark)
+
+## ⚖️ Credits & license / Подяки та ліцензія
+
+Copyright © 2025-2026 Yataktyni. Licensed under [GNU GPL v3.0](LICENSE). Steam, Kuli and LBK Launcher belong to their respective owners. This project is not affiliated with or endorsed by them.
+
+Flag icons are from [flag-icons](https://github.com/lipis/flag-icons) under the [MIT license](flags/LICENSE). Adapted Decky logic identifies its source revision in the relevant files. Third-party license: [Ultimate Steam Enhancer](LICENSE-ultimate-steam-enhancer).
