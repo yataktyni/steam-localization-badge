@@ -22,12 +22,11 @@ Steam Store also works inside Steam through Extendium. Steam library cover suppo
 
 ## 📥 Installation
 
-The Chrome Web Store listing is not available yet. For development, load the extension unpacked:
+The Chrome Web Store listing and the first downloadable release are not available yet. Once a release is published, install it as follows:
 
-1. Clone or download this repository. Run `python3 dev/package.py` once to generate the LBK setup archive.
-2. Open `chrome://extensions` or `vivaldi://extensions`, enable **Developer mode**, and select **Load unpacked**.
-3. Select the repository folder. Alternatively, run `python3 dev/watch.py` and select `.dev-extension`.
-4. Click the extension icon to open settings. After source changes, reload the extension in the browser and refresh Steam pages manually.
+1. Download `steam-localization-badge-<version>.zip` from [GitHub Releases](https://github.com/yataktyni/steam-localization-badge/releases) and extract it to a permanent folder.
+2. Open your browser's extensions manager, enable **Developer mode**, and choose **Load unpacked**.
+3. Select the extracted folder containing `manifest.json`, then open the extension settings from its toolbar icon.
 
 To use the Store integration in the Steam client, install the extension through Extendium. Availability of individual Steam surfaces depends on Extendium and the client interface.
 
@@ -88,12 +87,11 @@ GitHub Actions checks pushes and pull requests, including the Windows bridge ins
 
 ### 📥 Встановлення
 
-Публікація в Chrome Web Store ще попереду. Для розробки розширення можна завантажити розпакованим:
+Публікація в Chrome Web Store і перший готовий реліз ще попереду. Після публікації релізу його можна буде встановити так:
 
-1. Клонуйте або завантажте репозиторій і виконайте `python3 dev/package.py`, щоб створити архів налаштування LBK.
-2. Відкрийте `chrome://extensions` або `vivaldi://extensions`, увімкніть **режим розробника** і виберіть **Завантажити розпаковане розширення**.
-3. Вкажіть папку репозиторію. Інший варіант: запустіть `python3 dev/watch.py` і виберіть `.dev-extension`.
-4. Відкрийте налаштування через іконку розширення. Після змін коду оновлюйте розширення в браузері та сторінки Steam вручну.
+1. Завантажте `steam-localization-badge-<версія>.zip` зі [сторінки релізів GitHub](https://github.com/yataktyni/steam-localization-badge/releases) і розпакуйте в постійну папку.
+2. Відкрийте менеджер розширень браузера, увімкніть **режим розробника** та виберіть **Завантажити розпаковане розширення**.
+3. Виберіть розпаковану папку з файлом `manifest.json`, а потім відкрийте налаштування через іконку розширення на панелі браузера.
 
 Для магазину у клієнті Steam встановіть розширення через Extendium. Доступність окремих частин інтерфейсу залежить від Extendium та клієнта Steam.
 
