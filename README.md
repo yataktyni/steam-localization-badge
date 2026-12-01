@@ -21,7 +21,7 @@ Steam Store also works inside Steam through Extendium. Steam library cover suppo
 
 ## 📥 Installation
 
-The Chrome Web Store listing and the first downloadable release are not available yet. Once a release is published, install it as follows:
+The Chrome Web Store listing is not available yet. Install the GitHub release as follows:
 
 1. Download `steam-localization-badge-<version>.zip` from [GitHub Releases](https://github.com/yataktyni/steam-localization-badge/releases) and extract it to a permanent folder.
 2. Open your browser's extensions manager, enable **Developer mode**, and choose **Load unpacked**.
@@ -86,7 +86,7 @@ GitHub Actions checks pushes and pull requests, including the Windows bridge ins
 
 ### 📥 Встановлення
 
-Публікація в Chrome Web Store і перший готовий реліз ще попереду. Після публікації релізу його можна буде встановити так:
+Публікація в Chrome Web Store ще попереду. Встановіть реліз із GitHub так:
 
 1. Завантажте `steam-localization-badge-<версія>.zip` зі [сторінки релізів GitHub](https://github.com/yataktyni/steam-localization-badge/releases) і розпакуйте в постійну папку.
 2. Відкрийте менеджер розширень браузера, увімкніть **режим розробника** та виберіть **Завантажити розпаковане розширення**.
