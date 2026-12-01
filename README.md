@@ -1,5 +1,6 @@
 # 🌐 Steam Localization Badge
 
+[![GitHub stars](https://img.shields.io/github/stars/yataktyni/steam-localization-badge?style=flat&logo=github)](https://github.com/yataktyni/steam-localization-badge/stargazers)
 [![License: GPL v3](https://img.shields.io/badge/License-GPL%20v3-blue.svg)](LICENSE)
 
 **Steam Localization Badge** is a Chromium extension by **Yataktyni** that shows game language support on Steam pages and cards. It brings ideas from [Decky Localization Badge](https://github.com/yataktyni/decky-lang-badge) to Chromium browsers and Steam Store via Extendium.
@@ -117,6 +118,10 @@ AppID ігор надсилаються до Steam Store API. Залежно в�
 - [Зв'язатися з Yataktyni у X](https://x.com/yataktyni)
 - [Decky Localization Badge для Steam Deck](https://github.com/yataktyni/decky-lang-badge)
 - [Kuli](https://kuli.com.ua/) · [LBK Launcher](https://lbklauncher.com/) · [LBK на GitHub](https://github.com/Vadko/lbk-launcher)
+
+## 📊 Project statistics / Статистика проєкту
+
+[![Star history / Історія зірок](https://repostars.dev/api/embed?repo=yataktyni/steam-localization-badge&theme=dark)](https://repostars.dev/?repos=yataktyni/steam-localization-badge&theme=dark)
 
 ## ⚖️ Credits & license / Подяки та ліцензія
 
