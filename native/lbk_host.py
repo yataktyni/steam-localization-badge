@@ -3,6 +3,7 @@
 Database lookup adapted from decky-lang-badge main.py at 5ea78967df527934c1d2381bdcda55f47ce32ffe.
 """
 import json
+from contextlib import closing
 import os
 from pathlib import Path
 import re
@@ -35,7 +36,7 @@ def lookup(app_id, appdata, installed):
     if not path:
         return {'installed': installed, 'catalog': 'unavailable', 'translations': []}
     try:
-        with sqlite3.connect(path.resolve().as_uri() + '?mode=ro', uri=True, timeout=3) as db:
+        with closing(sqlite3.connect(path.resolve().as_uri() + '?mode=ro', uri=True, timeout=3)) as db:
             db.row_factory = sqlite3.Row
             columns = {row[1] for row in db.execute('PRAGMA table_info(games)')}
             if not {'id', 'steam_app_id', 'team'} <= columns:

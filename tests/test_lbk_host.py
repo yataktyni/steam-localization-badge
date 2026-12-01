@@ -34,6 +34,26 @@ class LbkHostTests(unittest.TestCase):
                 lookup('1 OR 1=1', temp, True)
 
 
+    def test_lookup_closes_the_read_only_connection(self):
+        with tempfile.TemporaryDirectory() as temp:
+            directory = Path(temp) / 'lbk-launcher'
+            directory.mkdir()
+            with closing(sqlite3.connect(directory / 'lbk.db')) as db, db:
+                db.execute('CREATE TABLE games (id TEXT, steam_app_id INTEGER, team TEXT)')
+            connections = []
+            original = sqlite3.connect
+
+            def track(*args, **kwargs):
+                db = original(*args, **kwargs)
+                connections.append(db)
+                return db
+
+            with patch('native.lbk_host.sqlite3.connect', side_effect=track):
+                lookup('490110', temp, True)
+            self.assertEqual(len(connections), 1)
+            with self.assertRaises(sqlite3.ProgrammingError):
+                connections[0].execute('SELECT 1')
+
     def test_open_requires_matching_local_translation(self):
         with tempfile.TemporaryDirectory() as temp:
             directory = Path(temp) / 'lbk-launcher'

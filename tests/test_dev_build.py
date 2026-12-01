@@ -101,6 +101,7 @@ class DevBuildTests(unittest.TestCase):
         self.assertEqual(first, package.read_bytes())
         with zipfile.ZipFile(package) as archive:
             names = set(archive.namelist())
+            self.assertTrue(all('\\' not in name for name in names))
             self.assertFalse(any(name.startswith(('.git/', '.agent/', '.dev-extension/', 'tests/')) for name in names))
             for size, name in manifest['icons'].items():
                 data = archive.read(name)

@@ -1,7 +1,7 @@
 {
   "manifest_version": 3,
   "name": "Steam Localization Badge",
-  "version": "0.2.9",
+  "version": "0.2.10",
   "description": "Shows language support and community translations on Steam game pages and cards.",
   "content_scripts": [
     {
