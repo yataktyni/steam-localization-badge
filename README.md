@@ -18,7 +18,7 @@
 - **🧩 LBK Launcher integration on Windows**: an optional local bridge checks the installed LBK catalog and opens a matching translation in the launcher. If the bridge detects no registered launcher, the button leads to LBK setup. If the bridge or catalog cannot be reached, the general LBK catalog opens instead. A working catalog with no matching game hides the game-page LBK button.
 - **🛠️ Flexible display**: toggle badges on pages or cards, choose one of four card corners, and choose a flag with text or a flag-only badge on game pages. Refresh the Steam page after changing settings.
 - **🔗 Community resources**: the settings page links to available language-specific portals. A portal link does not imply that a translation exists for a particular game.
-- **🎁 Trophy language**: contact [@yataktyni on X](https://x.com/yataktyni) for a promo code. An activated single-use code is tied to the extension profile. Game-page community lookup uses exact titles and does not select ambiguous matches.
+- **🎁 Trophy language**: request a free promo code from [@yataktyni on X](https://x.com/yataktyni); donations are optional and are not required for a code. Codes are issued manually and availability may be limited. An activated single-use code is tied to the extension profile. Game-page community lookup uses exact titles and does not select ambiguous matches.
 
 ### What the badges mean
 
@@ -124,7 +124,7 @@ GitHub Actions checks pushes and pull requests, including the Windows bridge ins
 - **🧩 LBK у Windows**: необов'язковий локальний міст знаходить гру в каталозі LBK та відкриває вибраний переклад у лаунчері. Якщо міст не знаходить зареєстрованого лаунчера, кнопка веде на сторінку налаштування LBK. Якщо міст або каталог недоступні, відкривається загальний каталог. Якщо робочий каталог не містить гри, кнопка LBK на її сторінці приховується.
 - **🛠️ Налаштування вигляду**: окремі перемикачі для сторінок і карток, чотири кути для карток, прапор із текстом або лише прапор на сторінці гри. Після змін оновіть сторінку Steam.
 - **🔗 Ресурси спільноти**: у налаштуваннях є посилання на доступні портали для вибраної мови. Посилання саме по собі не підтверджує наявність перекладу гри.
-- **🎁 Трофейна мова**: за промокодом звертайтеся до [@yataktyni у X](https://x.com/yataktyni). Одноразовий код прив'язується до профілю розширення. Пошук перекладів на сторінці гри використовує точну назву й не вибирає неоднозначні результати автоматично.
+- **🎁 Трофейна мова**: безкоштовний промокод можна запитати в [@yataktyni у X](https://x.com/yataktyni); донат є добровільним і не потрібний для отримання коду. Коди видаються вручну, їхня кількість може бути обмежена. Одноразовий код прив'язується до профілю розширення. Пошук перекладів на сторінці гри використовує точну назву й не вибирає неоднозначні результати автоматично.
 
 ### Що означають бейджі
 
