@@ -57,6 +57,8 @@ To remove the bridge, delete `%LOCALAPPDATA%\SteamLocalizationBadge\native` and 
 
 ## 🔒 Data and privacy
 
+Read the full [Privacy Policy](PRIVACY.md).
+
 Steam AppIDs are sent to the Steam Store API. When enabled, Ukrainian community lookup may send game titles to Kuli; the optional trophy-language lookup may send titles to a third-party translation index. These services receive the connection IP and may be unavailable on some networks. Visible cards can trigger lookups.
 
 Promo activation sends the code and a randomly generated profile claim to the promotion service. A code activated in Decky does not automatically unlock a separate browser profile. The optional LBK bridge reads the local catalog on the user's computer; the LBK website is not scraped.
@@ -160,6 +162,8 @@ GitHub Actions checks pushes and pull requests, including the Windows bridge ins
 Для видалення мосту видаліть `%LOCALAPPDATA%\SteamLocalizationBadge\native` та ключ реєстру `HKCU\Software\Google\Chrome\NativeMessagingHosts\com.steam_localization_badge.lbk`.
 
 ### 🔒 Дані та приватність
+
+Повна [політика приватності](PRIVACY.md).
 
 AppID ігор надсилаються до Steam Store API. Залежно від налаштувань назви ігор можуть надсилатися до Kuli або стороннього каталогу трофейної мови; ці сервіси отримують IP-адресу з'єднання і можуть бути недоступні в окремих мережах. Запити можуть виконуватися для видимих карток.
 
