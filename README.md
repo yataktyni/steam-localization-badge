@@ -73,9 +73,28 @@ GitHub Actions checks pushes and pull requests, including the Windows bridge ins
 
 ## 📷 Screenshots / Скриншоти
 
-Game pages, cards, settings and LBK integration: screenshots coming soon.
+**Steam Store in a Chromium browser / Магазин Steam у браузері**
 
-Сторінки ігор, картки, налаштування та інтеграція LBK: скриншоти незабаром.
+![Steam Store home with localization badges](docs/media/screenshots/browser-store.png)
+
+<details>
+<summary>More screenshots / Більше скриншотів</summary>
+
+**Game page in a browser / Сторінка гри в браузері**
+
+![Steam Store game page with an official language badge](docs/media/screenshots/browser-game.png)
+
+**Steam client with Extendium / Клієнт Steam з Extendium**
+
+![Steam client search suggestions with localization badges](docs/media/screenshots/extendium-search.png)
+
+![Steam client game page with an official language badge](docs/media/screenshots/extendium-game.png)
+
+**Extension settings and LBK bridge / Налаштування розширення та міст LBK**
+
+![Extension settings with the LBK bridge connected](docs/media/screenshots/extendium-settings.png)
+
+</details>
 
 ## 🇺🇦 Українська
 
