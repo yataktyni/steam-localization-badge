@@ -1,5 +1,7 @@
 # 🌐 Steam Localization Badge
 
+![Localization Badge promotional illustration](docs/media/preview.png)
+
 [![GitHub stars](https://img.shields.io/github/stars/yataktyni/steam-localization-badge?style=flat&logo=github)](https://github.com/yataktyni/steam-localization-badge/stargazers)
 [![GitHub release](https://img.shields.io/github/v/release/yataktyni/steam-localization-badge)](https://github.com/yataktyni/steam-localization-badge/releases/latest)
 [![License: GPL v3](https://img.shields.io/badge/License-GPL%20v3-blue.svg)](LICENSE)
@@ -68,6 +70,12 @@ GitHub Actions checks pushes and pull requests, including the Windows bridge ins
 - [Kuli](https://kuli.com.ua/) · [LBK Launcher](https://lbklauncher.com/) · [LBK on GitHub](https://github.com/Vadko/lbk-launcher)
 
 ---
+
+## 📷 Screenshots / Скриншоти
+
+Game pages, cards, settings and LBK integration: screenshots coming soon.
+
+Сторінки ігор, картки, налаштування та інтеграція LBK: скриншоти незабаром.
 
 ## 🇺🇦 Українська
 

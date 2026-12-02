@@ -222,3 +222,33 @@ test('Store tile shows confirmed LBK translation when Steam metadata fails', asy
   await new Promise(resolve => setImmediate(resolve));
   assert.equal(tile.badge.dataset.status, 'lbk');
 });
+
+test('a stalled LBK bridge does not block visible search cards', async () => {
+  let observer;
+  const timers = [];
+  const tile = {
+    href: 'https://store.steampowered.com/app/490110/', isConnected: true, dataset: {}, style: { position: '' },
+    closest: () => null, matches: () => false,
+    querySelector: selector => selector.startsWith('img') ? {} : null,
+    getBoundingClientRect: () => ({ width: 200, height: 100 }), appendChild(badge) { this.badge = badge; },
+  };
+  vm.runInNewContext(source, {
+    URL, AbortSignal, Date, location: { href: 'https://store.steampowered.com/' },
+    chrome: { storage: { local: { get: async defaults => defaults } }, runtime: { sendMessage: message => {
+      if (message.type === 'lbk-lookup') return new Promise(() => {});
+      if (message.type === 'steam-languages') return Promise.resolve({ official: false, name: 'The Precinct' });
+      if (message.type === 'find-kuli') return Promise.resolve({ result: { status: 'community' } });
+      throw new Error('Unexpected request');
+    } } },
+    getComputedStyle: () => ({ position: 'static' }), setTimeout: (fn, delay) => { timers.push({ fn, delay }); return timers.length; }, clearTimeout() {},
+    document: { body: {}, querySelectorAll: () => [tile], createElement: () => ({ dataset: {}, setAttribute() {}, remove() {} }) },
+    IntersectionObserver: class { constructor(fn) { observer = fn; } observe() {} }, MutationObserver: class { observe() {} },
+  });
+  await new Promise(resolve => setImmediate(resolve));
+  observer([{ target: tile, isIntersecting: true }]);
+  await new Promise(resolve => setImmediate(resolve));
+  assert.equal(tile.badge.dataset.status, 'pending');
+  timers.find(timer => timer.delay === 3000).fn();
+  await new Promise(resolve => setImmediate(resolve));
+  assert.equal(tile.badge.dataset.status, 'community');
+});

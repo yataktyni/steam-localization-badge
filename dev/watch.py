@@ -69,7 +69,6 @@ def build():
     manifest = json.loads(contents['manifest.json'])
     validate_manifest(manifest, contents)
 
-    manifest['name'] += ' (Development)'
     OUTPUT.mkdir(exist_ok=True)
 
     def write_atomic(name, data):

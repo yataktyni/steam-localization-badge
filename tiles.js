@@ -61,7 +61,10 @@
             let status = response?.official ? 'official' : null;
             if (!status && lbkPromise) {
               try {
-                const lbk = await lbkPromise;
+                let lbkTimer;
+                const lbk = await Promise.race([lbkPromise, new Promise(resolve => {
+                  lbkTimer = setTimeout(() => resolve({ error: 'host_unavailable' }), 3000);
+                })]).finally(() => clearTimeout(lbkTimer));
                 if (lbk?.error === 'host_unavailable') lbkUnavailable = true;
                 if (lbk?.catalog === 'available' && Array.isArray(lbk.translations) && lbk.translations.length) status = 'lbk';
               } catch { lbkUnavailable = true; }
