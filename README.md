@@ -20,6 +20,10 @@
 - **🔗 Community resources**: the settings page links to available language-specific portals. A portal link does not imply that a translation exists for a particular game.
 - **🎁 Trophy language**: contact [@yataktyni on X](https://x.com/yataktyni) for a promo code. An activated single-use code is tied to the extension profile. Game-page community lookup uses exact titles and does not select ambiguous matches.
 
+### What the badges mean
+
+On game pages, green means official language support, yellow points to a community translation, red means official support is not listed, and grey means the check is pending or unavailable. On cards, green indicates official support and yellow indicates a community match; cards without a confirmed match do not show a final badge. A badge reports available information, it does not translate the game itself.
+
 Steam Store also works inside Steam through Extendium. Steam library cover support is experimental; library game details are not implemented.
 
 ## 📥 Installation
@@ -27,10 +31,18 @@ Steam Store also works inside Steam through Extendium. Steam library cover suppo
 The Chrome Web Store listing is not available yet. Install the GitHub release as follows:
 
 1. Download `steam-localization-badge-<version>.zip` from [GitHub Releases](https://github.com/yataktyni/steam-localization-badge/releases) and extract it to a permanent folder.
-2. Open your browser's extensions manager, enable **Developer mode**, and choose **Load unpacked**.
-3. Select the extracted folder containing `manifest.json`, then open the extension settings from its toolbar icon.
+2. Open your browser's extensions manager (for example, `chrome://extensions` in Chrome), enable **Developer mode**, and choose **Load unpacked**.
+3. Select the extracted folder containing `manifest.json`. Click the extension icon, choose your target language, and refresh any Steam pages already open.
+4. To update a manually installed version, replace the files in the same extracted folder with the new release, reload the extension in the manager, and refresh Steam pages.
 
-To use the Store integration in the Steam client, install the extension through Extendium. Availability of individual Steam surfaces depends on Extendium and the client interface.
+### Steam client with Extendium
+
+1. Install [Millennium](https://steambrew.app/) and [Extendium](https://github.com/BossSloth/Extendium), enable Extendium in Millennium, and restart Steam as directed by Extendium.
+2. Download and extract this extension's release ZIP. In Steam, open Extendium's puzzle menu and choose **Manage extensions**.
+3. Choose **Advanced extension management**, enable **Developer mode**, click **Load unpacked**, and select the extracted folder containing `manifest.json`.
+4. Enable the extension and refresh the Steam Store page. For help with Extendium, see its [manual extension installation guide](https://github.com/BossSloth/Extendium#manual-extension-installation).
+
+The Store and supported Community pages use the extension's web integration; library covers are experimental, and library game details are not implemented. Installation and updates in Extendium are separate from your browser installation.
 
 ### 🧩 Set up LBK on Windows
 
@@ -112,6 +124,10 @@ GitHub Actions checks pushes and pull requests, including the Windows bridge ins
 - **🔗 Ресурси спільноти**: у налаштуваннях є посилання на доступні портали для вибраної мови. Посилання саме по собі не підтверджує наявність перекладу гри.
 - **🎁 Трофейна мова**: за промокодом звертайтеся до [@yataktyni у X](https://x.com/yataktyni). Одноразовий код прив'язується до профілю розширення. Пошук перекладів на сторінці гри використовує точну назву й не вибирає неоднозначні результати автоматично.
 
+### Що означають бейджі
+
+На сторінці гри зелений означає офіційну підтримку мови, жовтий вказує на переклад спільноти, червоний означає, що офіційну підтримку не вказано, а сірий показує перевірку або недоступність даних. На картках зелений позначає офіційну підтримку, жовтий - знайдений переклад спільноти; без підтвердженого результату остаточний бейдж не показується. Бейдж показує доступну інформацію, а не перекладає гру самостійно.
+
 Магазин Steam також працює через Extendium у клієнті Steam. Бейджі обкладинок бібліотеки експериментальні, інтеграцію зі сторінками ігор бібліотеки ще не реалізовано.
 
 ### 📥 Встановлення
@@ -119,10 +135,18 @@ GitHub Actions checks pushes and pull requests, including the Windows bridge ins
 Публікація в Chrome Web Store ще попереду. Встановіть реліз із GitHub так:
 
 1. Завантажте `steam-localization-badge-<версія>.zip` зі [сторінки релізів GitHub](https://github.com/yataktyni/steam-localization-badge/releases) і розпакуйте в постійну папку.
-2. Відкрийте менеджер розширень браузера, увімкніть **режим розробника** та виберіть **Завантажити розпаковане розширення**.
-3. Виберіть розпаковану папку з файлом `manifest.json`, а потім відкрийте налаштування через іконку розширення на панелі браузера.
+2. Відкрийте менеджер розширень браузера (наприклад, `chrome://extensions` у Chrome), увімкніть **режим розробника** та виберіть **Завантажити розпаковане розширення**.
+3. Виберіть розпаковану папку з файлом `manifest.json`. Натисніть іконку розширення, виберіть мову й оновіть уже відкриті сторінки Steam.
+4. Для оновлення замініть файли в тій самій папці файлами з нового релізу, натисніть оновлення розширення в менеджері та оновіть сторінки Steam.
 
-Для магазину у клієнті Steam встановіть розширення через Extendium. Доступність окремих частин інтерфейсу залежить від Extendium та клієнта Steam.
+### Клієнт Steam з Extendium
+
+1. Встановіть [Millennium](https://steambrew.app/) та [Extendium](https://github.com/BossSloth/Extendium), увімкніть Extendium у Millennium і перезапустіть Steam за його інструкцією.
+2. Завантажте й розпакуйте ZIP релізу цього розширення. У Steam відкрийте меню Extendium з іконкою пазла та виберіть **Manage extensions**.
+3. Натисніть **Advanced extension management**, увімкніть **Developer mode**, виберіть **Load unpacked** і вкажіть розпаковану папку з `manifest.json`.
+4. Увімкніть розширення й оновіть сторінку магазину Steam. Деталі є в [інструкції Extendium](https://github.com/BossSloth/Extendium#manual-extension-installation).
+
+Магазин і підтримувані сторінки спільноти працюють через вебінтеграцію; обкладинки бібліотеки експериментальні, а сторінки ігор бібліотеки ще не підтримуються. Встановлення та оновлення в Extendium виконується окремо від браузера.
 
 ### 🧩 Налаштування LBK у Windows
 
