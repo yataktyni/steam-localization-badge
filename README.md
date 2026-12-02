@@ -94,6 +94,8 @@ GitHub Actions checks pushes and pull requests, including the Windows bridge ins
 
 ![Extension settings with the LBK bridge connected](docs/media/screenshots/extendium-settings.png)
 
+![Extension settings in English](docs/media/screenshots/settings-english.png)
+
 </details>
 
 ## 🇺🇦 Українська
