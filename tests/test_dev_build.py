@@ -81,6 +81,19 @@ class DevBuildTests(unittest.TestCase):
                     self.assertEqual(set(archive.namelist()), set(watch.NATIVE_FILES))
                     self.assertEqual(archive.read('lbk_host.py'), b'updated')
 
+    def test_release_includes_localized_store_metadata(self):
+        manifest = json.loads((watch.ROOT / 'manifest.json').read_text(encoding='utf-8'))
+        self.assertEqual(manifest['default_locale'], 'en')
+        self.assertEqual(manifest['name'], '__MSG_extensionName__')
+        self.assertEqual(manifest['description'], '__MSG_extensionDescription__')
+        for language in ('en', 'uk'):
+            name = f'_locales/{language}/messages.json'
+            self.assertIn(name, watch.FILES)
+            messages = json.loads((watch.ROOT / name).read_text(encoding='utf-8'))
+            self.assertTrue(messages['extensionName']['message'])
+            self.assertTrue(messages['extensionDescription']['message'])
+            self.assertLessEqual(len(messages['extensionDescription']['message']), 132)
+
     def test_release_tags_must_match_chrome_version(self):
         from dev.release_version import validate
 

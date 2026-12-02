@@ -1,8 +1,8 @@
 {
   "manifest_version": 3,
-  "name": "Steam Localization Badge",
-  "version": "0.2.11",
-  "description": "Shows language support and community translations on Steam game pages and cards.",
+  "name": "__MSG_extensionName__",
+  "version": "0.2.12",
+  "description": "__MSG_extensionDescription__",
   "content_scripts": [
     {
       "matches": [
@@ -91,5 +91,6 @@
     "128": "icons/icon128.png"
   },
   "homepage_url": "https://github.com/yataktyni/steam-localization-badge",
-  "author": "Yataktyni"
+  "author": "Yataktyni",
+  "default_locale": "en"
 }

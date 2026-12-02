@@ -12,7 +12,8 @@ ROOT = Path(__file__).resolve().parent.parent
 OUTPUT = ROOT / '.dev-extension'
 FLAGS = tuple(path.relative_to(ROOT).as_posix() for path in sorted((ROOT / 'flags').glob('*.svg'))) + ('flags/LICENSE',)
 ICONS = tuple(f'icons/icon{size}.png' for size in (16, 32, 48, 128))
-FILES = FLAGS + ICONS + ('LICENSE-ultimate-steam-enhancer', 'background.js', 'languages.js', 'translations.js', 'content.js', 'content.css', 'tiles.js', 'library.js', 'options.html', 'options.js', 'options.css', 'flag-ukraine.png', 'native/lbk-setup.zip', 'manifest.json')
+LOCALES = tuple(path.relative_to(ROOT).as_posix() for path in sorted((ROOT / '_locales').glob('*/messages.json')))
+FILES = FLAGS + ICONS + LOCALES + ('LICENSE-ultimate-steam-enhancer', 'background.js', 'languages.js', 'translations.js', 'content.js', 'content.css', 'tiles.js', 'library.js', 'options.html', 'options.js', 'options.css', 'flag-ukraine.png', 'native/lbk-setup.zip', 'manifest.json')
 DEV_FILES = ()
 NATIVE_FILES = ('install.ps1', 'host.cmd', 'lbk_host.py')
 
