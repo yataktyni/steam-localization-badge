@@ -6,7 +6,7 @@
 [![GitHub release](https://img.shields.io/github/v/release/yataktyni/steam-localization-badge)](https://github.com/yataktyni/steam-localization-badge/releases/latest)
 [![License: GPL v3](https://img.shields.io/badge/License-GPL%20v3-blue.svg)](LICENSE)
 
-**Steam Localization Badge** is a Chromium extension by **Yataktyni** that shows game language support on Steam pages and cards. It brings ideas from [Decky Localization Badge](https://github.com/yataktyni/decky-lang-badge) to Chromium browsers and Steam Store via Extendium.
+**Steam Localization Badge** is a Chromium extension by [**Yataktyni**](https://x.com/yataktyni) that shows game language support on Steam pages and cards. It brings ideas from [Decky Localization Badge](https://github.com/yataktyni/decky-lang-badge) to Chromium browsers and Steam Store via Extendium.
 
 [🇺🇦 Українська](#-українська) · [Features](#-features) · [Installation](#-installation) · [Support the project](#-support--links)
 
@@ -100,7 +100,7 @@ GitHub Actions checks pushes and pull requests, including the Windows bridge ins
 
 ## 🇺🇦 Українська
 
-**Steam Localization Badge** від **Yataktyni** показує підтримку мов на сторінках і картках ігор Steam. Розширення використовує напрацювання [Decky Localization Badge](https://github.com/yataktyni/decky-lang-badge) для Chromium-браузерів і магазину Steam через Extendium.
+**Steam Localization Badge** від [**Yataktyni**](https://x.com/yataktyni) показує підтримку мов на сторінках і картках ігор Steam. Розширення використовує напрацювання [Decky Localization Badge](https://github.com/yataktyni/decky-lang-badge) для Chromium-браузерів і магазину Steam через Extendium.
 
 ### ✨ Можливості
 
