@@ -157,6 +157,6 @@ AppID ігор надсилаються до Steam Store API. Залежно в�
 
 ## ⚖️ Credits & license / Подяки та ліцензія
 
-Copyright © 2025-2026 Yataktyni. Licensed under [GNU GPL v3.0](LICENSE). Steam, Kuli and LBK Launcher belong to their respective owners. This project is not affiliated with or endorsed by them.
+Copyright © 2025-2026 Yataktyni. Licensed under [GNU GPL v3.0](LICENSE). Steam, [Kuli](https://kuli.com.ua/) and [LBK Launcher](https://lbklauncher.com/) belong to their respective owners. This project is not affiliated with or endorsed by them.
 
 Flag icons are from [flag-icons](https://github.com/lipis/flag-icons) under the [MIT license](flags/LICENSE). Adapted Decky logic identifies its source revision in the relevant files. Third-party license: [Ultimate Steam Enhancer](LICENSE-ultimate-steam-enhancer).
