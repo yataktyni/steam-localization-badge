@@ -324,7 +324,7 @@ let PluginEntryPointMain = function () {
 
   function initTileBadges(targetLang) {
     if (!settings.showOnCovers) return;
-    const attached = new WeakMap();
+    const attached = new Map();
     const visibleCards = new Set();
     const pending = new Set();
     const queue = [];
@@ -333,16 +333,25 @@ let PluginEntryPointMain = function () {
     let pausedUntil = 0;
     let queueTimer = null;
 
+    function getBadgeTarget(tile) {
+      if (tile.matches?.("a.match")) return tile.querySelector(".match_img") || tile;
+      if (tile.matches?.("a.search_result_row")) return tile.querySelector(".search_capsule") || tile;
+      return tile;
+    }
+
     function renderTile(tile, id) {
+      if (!tile.isConnected || attached.get(tile) !== id) return;
       const res = results.get(id);
-      const target = (tile.matches("a.match") ? tile.querySelector(".match_img") : null) || tile;
-      target.querySelector(`:scope > .${TILE_BADGE_CLASS}`)?.remove();
+      const target = getBadgeTarget(tile);
+      target.querySelector?.(`:scope > .${TILE_BADGE_CLASS}`)?.remove();
+      tile.querySelector?.(`:scope > .${TILE_BADGE_CLASS}`)?.remove();
       if (!res) return;
       if (getComputedStyle(target).position === "static") target.style.position = "relative";
+      const isCompact = target !== tile;
       const badge = document.createElement("span");
       badge.className = TILE_BADGE_CLASS;
-      badge.style.cssText = `position:absolute;${cornerCss(settings.coverPosition)}z-index:8;display:inline-flex;align-items:center;gap:4px;padding:2px 6px;border-radius:6px !important;background:${res.bg};color:${res.fg};font-family:'Motiva Sans',sans-serif;font-size:11px;font-weight:700;line-height:1.1;pointer-events:none;box-shadow:0 2px 6px rgba(0,0,0,0.45);`;
-      appendFlagImg(badge, targetLang.flagAsset, 15, 11);
+      badge.style.cssText = `position:absolute;top:${isCompact ? 3 : 6}px;right:${isCompact ? 3 : 6}px;z-index:8;display:inline-flex;align-items:center;gap:4px;padding:${isCompact ? "1px 4px" : "2px 6px"};border-radius:6px !important;background:${res.bg};color:${res.fg};font-family:'Motiva Sans',sans-serif;font-size:${isCompact ? 10 : 11}px;font-weight:700;line-height:1.1;pointer-events:none;box-shadow:0 2px 6px rgba(0,0,0,0.45);`;
+      appendFlagImg(badge, targetLang.flagAsset, isCompact ? 13 : 15, isCompact ? 9 : 11);
       if (res.suffix) {
         const s = document.createElement("span");
         s.textContent = res.suffix;
@@ -359,6 +368,11 @@ let PluginEntryPointMain = function () {
       }
       while (running < 4 && queue.length) {
         const id = queue.shift();
+        const isStillVisible = [...visibleCards].some(tile => tile.isConnected && attached.get(tile) === id);
+        if (!isStillVisible) {
+          pending.delete(id);
+          continue;
+        }
         running++;
         (async () => {
           try {
@@ -370,20 +384,27 @@ let PluginEntryPointMain = function () {
             }
             const lbk = targetLang.ukCommunity && settings.enableLbk ? lbkGames[String(id)] : null;
             let badge = null;
+            let resolved = false;
             if (lbk?.installed && !steam?.official) {
               badge = { suffix: lbk.has_update ? "⬆" : "✓", bg: "rgba(16,185,129,0.94)", fg: "#ffffff" };
+              resolved = true;
             } else if (steam?.official) {
               badge = { suffix: lbk?.installed ? "✓" : "", bg: "rgba(40,167,69,0.92)", fg: "#ffffff" };
+              resolved = true;
             } else if (lbk?.translations?.length) {
               badge = { suffix: "LBK", bg: "rgba(255,193,7,0.94)", fg: "#000000" };
+              resolved = true;
             } else if (steam?.name) {
               const comm = await fetchCommunity(id, steam.name, targetLang);
               if (comm?.status === "OFFICIAL") badge = { suffix: "", bg: "rgba(40,167,69,0.92)", fg: "#ffffff" };
               else if (comm?.status === "COMMUNITY") badge = { suffix: "+", bg: "rgba(255,193,7,0.94)", fg: "#000000" };
+              if (!comm?.error) resolved = true;
             }
-            results.set(id, badge);
-            for (const tile of visibleCards) {
-              if (attached.get(tile) === id) renderTile(tile, id);
+            if (resolved) {
+              results.set(id, badge);
+              for (const tile of visibleCards) {
+                if (attached.get(tile) === id) renderTile(tile, id);
+              }
             }
           } finally {
             pending.delete(id);
@@ -413,23 +434,41 @@ let PluginEntryPointMain = function () {
 
     function extractAppId(tile) {
       if (tile.id?.match(/^game_\d+$/)) return tile.id.slice(5);
-      try {
-        const url = new URL(tile.href, location.href);
-        if (url.hostname === "store.steampowered.com") return url.pathname.match(/^\/app\/(\d+)(?:\/|$)/)?.[1];
-        if (url.hostname === "steamcommunity.com") return url.pathname.match(/^\/(?:app|stats)\/(\d+)(?:\/|$)/)?.[1];
-      } catch {}
+      if (tile.href) {
+        try {
+          const url = new URL(tile.href, location.href);
+          if (url.hostname === "store.steampowered.com") {
+            const idFromUrl = url.pathname.match(/^\/app\/(\d+)(?:\/|$)/)?.[1];
+            if (idFromUrl) return idFromUrl;
+          }
+          if (url.hostname === "steamcommunity.com") return url.pathname.match(/^\/(?:app|stats)\/(\d+)(?:\/|$)/)?.[1];
+        } catch {}
+      }
+      const dsId = tile.getAttribute?.("data-ds-appid")?.trim();
+      if (dsId && /^\d+$/.test(dsId)) return dsId;
       return null;
+    }
+
+    function restore(tile) {
+      observer.unobserve(tile);
+      visibleCards.delete(tile);
+      getBadgeTarget(tile).querySelector?.(`:scope > .${TILE_BADGE_CLASS}`)?.remove();
+      tile.querySelector?.(`:scope > .${TILE_BADGE_CLASS}`)?.remove();
+      attached.delete(tile);
     }
 
     function scan() {
       document.querySelectorAll(".steam-localization-badge, .steam-localization-lbk-link, .steam-localization-lbk-select, .steam-localization-tile").forEach(el => el.remove());
-      document.querySelectorAll('a[href*="/app/"], a[href*="/stats/"], .gameListRow[id^="game_"]').forEach(tile => {
+      for (const [tile, id] of attached) {
+        if (!tile.isConnected || extractAppId(tile) !== id) restore(tile);
+      }
+      document.querySelectorAll('a[href*="/app/"], a[data-ds-appid], a[href*="/stats/"], .gameListRow[id^="game_"]').forEach(tile => {
         if (attached.has(tile) || !tile.querySelector("img, [data-background-image2x-url]")) return;
         if (tile.closest('.gameListRow[id^="game_"]') && !tile.matches(".gameListRow")) return;
         const id = extractAppId(tile);
         if (!id) return;
         const rect = tile.getBoundingClientRect();
-        if ((rect.width > 0 && rect.width < 90) || (rect.height > 0 && rect.height < 35)) return;
+        if ((rect.width > 0 && rect.width < 70) || (rect.height > 0 && rect.height < 28)) return;
         attached.set(tile, id);
         observer.observe(tile);
       });
@@ -437,13 +476,19 @@ let PluginEntryPointMain = function () {
 
     let scanTimer = null;
     const domObserver = new MutationObserver(mutations => {
-      if (mutations.some(m => [...m.addedNodes].some(n => n.nodeType === 1 && !n.classList.contains(TILE_BADGE_CLASS) && !n.classList.contains(PAGE_BADGE_CLASS)))) {
+      if (mutations.some(m => (m.type === "attributes" && !m.target?.classList?.contains(TILE_BADGE_CLASS) && !m.target?.classList?.contains(PAGE_BADGE_CLASS)) ||
+          [...m.addedNodes].some(n => n.nodeType === 1 && !n.classList.contains(TILE_BADGE_CLASS) && !n.classList.contains(PAGE_BADGE_CLASS)))) {
         clearTimeout(scanTimer);
         scanTimer = setTimeout(scan, 120);
       }
     });
     if (document.body) {
-      domObserver.observe(document.body, { childList: true, subtree: true });
+      domObserver.observe(document.body, {
+        childList: true,
+        subtree: true,
+        attributes: true,
+        attributeFilter: ["href", "style", "class", "data-ds-appid"],
+      });
       scan();
     }
   }

@@ -20,20 +20,26 @@
     return id;
   }
 
+  function getBadgeTarget(tile) {
+    if (tile.matches?.('a.match')) return tile.querySelector('.match_img') || tile;
+    if (tile.matches?.('a.search_result_row')) return tile.querySelector('.search_capsule') || tile;
+    return tile;
+  }
   function apply(tile, id) {
     if (!tile.isConnected || attached.get(tile) !== id) return;
-    tile.querySelector('.steam-localization-tile')?.remove();
+    const target = getBadgeTarget(tile);
+    target.querySelector?.(':scope > .steam-localization-tile')?.remove();
+    tile.querySelector?.('.steam-localization-tile')?.remove();
     const status = results.has(id) ? results.get(id) : pending.has(id) ? 'pending' : null;
     if (!status) return;
     const badge = document.createElement('span');
     badge.className = 'steam-localization-tile';
-    badge.dataset.position = settings.tilePosition;
+    badge.dataset.position = location.hostname === 'store.steampowered.com' ? 'top-right' : settings.tilePosition;
     badge.dataset.flag = language.flag;
     badge.dataset.status = status;
     badge.title = status === 'pending' ? slbText(languageCode, 'checking') : status === 'lbk' ? 'Український переклад у LBK Launcher' : status === 'community' ? (languageCode === 'ru' ? 'Перевод сообщества' : 'Український переклад спільноти на Kuli') : `${slbText(languageCode, 'official')}: ${language.name}`;
     badge.setAttribute('aria-label', badge.title);
-    const image = tile.matches('a.match') ? tile.querySelector('.match_img') : null;
-    (image || tile).appendChild(badge);
+    target.appendChild(badge);
   }
 
   function processQueue() {
@@ -117,7 +123,8 @@
   function restore(tile) {
     visible.unobserve(tile);
     visibleCards.delete(tile);
-    tile.querySelector('.steam-localization-tile')?.remove();
+    getBadgeTarget(tile).querySelector?.(':scope > .steam-localization-tile')?.remove();
+    tile.querySelector?.('.steam-localization-tile')?.remove();
     if (tile.dataset.localizationOriginalPosition !== undefined) {
       tile.style.position = tile.dataset.localizationOriginalPosition;
       delete tile.dataset.localizationOriginalPosition;
@@ -127,20 +134,27 @@
   function appId(tile) {
     try {
       if (tile.id?.match(/^game_\d+$/)) return tile.id.slice(5);
-      const url = new URL(tile.href, location.href);
-      if (url.origin === 'https://store.steampowered.com') return url.pathname.match(/^\/app\/(\d+)(?:\/|$)/)?.[1];
-      if (url.origin === 'https://steamcommunity.com') return url.pathname.match(/^\/(?:app|stats)\/(\d+)(?:\/|$)/)?.[1];
+      if (tile.href) {
+        const url = new URL(tile.href, location.href);
+        if (url.origin === 'https://store.steampowered.com') {
+          const idFromUrl = url.pathname.match(/^\/app\/(\d+)(?:\/|$)/)?.[1];
+          if (idFromUrl) return idFromUrl;
+        }
+        if (url.origin === 'https://steamcommunity.com') return url.pathname.match(/^\/(?:app|stats)\/(\d+)(?:\/|$)/)?.[1];
+      }
+      const dsId = tile.getAttribute?.('data-ds-appid')?.trim();
+      if (dsId && /^\d+$/.test(dsId)) return dsId;
     } catch { return undefined; }
   }
   function scan() {
     for (const [tile, id] of attached) if (!tile.isConnected || appId(tile) !== id) restore(tile);
-    document.querySelectorAll('a[href*="/app/"], a[href*="/stats/"], .gameListRow[id^="game_"]').forEach(tile => {
+    document.querySelectorAll('a[href*="/app/"], a[data-ds-appid], a[href*="/stats/"], .gameListRow[id^="game_"]').forEach(tile => {
       if (attached.has(tile) || !tile.querySelector('img, [data-background-image2x-url]')) return;
       if (tile.closest('.gameListRow[id^="game_"]') && !tile.matches('.gameListRow')) return;
       const id = appId(tile);
       if (!id) return;
       const rect = tile.getBoundingClientRect();
-      if ((rect.width > 0 && rect.width < 90) || (rect.height > 0 && rect.height < 35)) return;
+      if ((rect.width > 0 && rect.width < 70) || (rect.height > 0 && rect.height < 28)) return;
       if (getComputedStyle(tile).position === 'static') {
         tile.dataset.localizationOriginalPosition = tile.style.position;
         tile.style.position = 'relative';
@@ -150,12 +164,12 @@
     });
   }
   const observer = new MutationObserver(mutations => {
-    if (mutations.some(mutation => mutation.type === 'attributes' || [...mutation.addedNodes].some(node =>
+    if (mutations.some(mutation => (mutation.type === 'attributes' && !mutation.target?.classList?.contains('steam-localization-tile')) || [...mutation.addedNodes].some(node =>
       node.nodeType === 1 && !node.classList.contains('steam-localization-tile')))) {
       clearTimeout(scanTimer);
       scanTimer = setTimeout(scan, 120);
     }
   });
-  observer.observe(document.body, { childList: true, subtree: true, attributes: true, attributeFilter: ['href'] });
+  observer.observe(document.body, { childList: true, subtree: true, attributes: true, attributeFilter: ['href', 'style', 'class', 'data-ds-appid'] });
   scan();
 })();

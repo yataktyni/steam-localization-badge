@@ -252,3 +252,37 @@ test('a stalled LBK bridge does not block visible search cards', async () => {
   await new Promise(resolve => setImmediate(resolve));
   assert.equal(tile.badge.dataset.status, 'community');
 });
+
+test('Store tiles support data-ds-appid links, .search_capsule, and top-right placement', async () => {
+  let observer;
+  const capsule = { appendChild(badge) { this.badge = badge; }, querySelector() { return null; } };
+  const tile = {
+    href: 'https://store.steampowered.com/sub/999/',
+    isConnected: true,
+    dataset: {},
+    style: { position: '' },
+    getAttribute(name) { return name === 'data-ds-appid' ? '490110' : null; },
+    closest: () => null,
+    matches: selector => selector === 'a.search_result_row',
+    querySelector: selector => selector === '.search_capsule' ? capsule : selector.startsWith('img') ? {} : null,
+    getBoundingClientRect: () => ({ width: 800, height: 45 }),
+    appendChild() { throw new Error('Badge should go on search_capsule'); },
+  };
+  vm.runInNewContext(source, {
+    URL, AbortSignal, Date, location: { href: 'https://store.steampowered.com/search/', hostname: 'store.steampowered.com' },
+    chrome: { storage: { local: { get: async defaults => ({ ...defaults, tilePosition: 'bottom-left' }) } }, runtime: { sendMessage: async message => {
+      if (message.type === 'steam-languages') return { official: true, name: 'Test' };
+      if (message.type === 'lbk-lookup') return { error: 'host_unavailable' };
+      return { result: null };
+    } } },
+    getComputedStyle: () => ({ position: 'static' }), setTimeout, clearTimeout,
+    document: { body: {}, querySelectorAll: () => [tile], createElement: () => ({ dataset: {}, setAttribute() {}, remove() {} }) },
+    IntersectionObserver: class { constructor(fn) { observer = fn; } observe() {} unobserve() {} },
+    MutationObserver: class { observe() {} },
+  });
+  await new Promise(resolve => setImmediate(resolve));
+  observer([{ target: tile, isIntersecting: true }]);
+  await new Promise(resolve => setImmediate(resolve));
+  assert.equal(capsule.badge.dataset.position, 'top-right');
+  assert.equal(capsule.badge.dataset.status, 'official');
+});

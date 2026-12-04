@@ -43,6 +43,9 @@ test('all badges across Chrome extension and Millennium use uniform 6px border-r
   assert.match(indexSrc, /btn\.style\.cssText\s*=[\s\S]*?border-radius:\s*6px\s*!important;/);
   assert.match(webkitSrc, /badge\.style\.cssText\s*=\s*"[^"]*border-radius:\s*6px\s*!important;/);
   assert.match(webkitSrc, /badge\.style\.cssText\s*=\s*`[^`]*border-radius:\s*6px\s*!important;/);
+  assert.match(webkitSrc, /top:\$\{isCompact \? 3 : 6\}px;right:\$\{isCompact \? 3 : 6\}px;/);
+  assert.match(webkitSrc, /a\.search_result_row[\s\S]*?\.search_capsule/);
+  assert.match(webkitSrc, /data-ds-appid/);
 });
 
 test('Millennium index.js keeps SteamClient.Apps bound and refreshes Workshop status', () => {

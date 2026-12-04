@@ -78,8 +78,10 @@
 }
 
 /* Keep search suggestions' badges on their cover images, away from the title and price. */
-a.match .match_img:has(> .steam-localization-tile) { position: relative; }
-a.match .match_img > .steam-localization-tile { top: 3px; right: 3px; left: auto; bottom: auto; }
+a.match .match_img:has(> .steam-localization-tile),
+a.search_result_row .search_capsule:has(> .steam-localization-tile) { position: relative; }
+a.match .match_img > .steam-localization-tile,
+a.search_result_row .search_capsule > .steam-localization-tile { top: 3px; right: 3px; left: auto; bottom: auto; padding: 2px 4px; }
 
 .steam-localization-badge[data-flag="bg"]::before, .steam-localization-tile[data-flag="bg"]::before { background-image: url("chrome-extension://__MSG_@@extension_id__/flags/bg.svg"); }
 .steam-localization-badge[data-flag="br"]::before, .steam-localization-tile[data-flag="br"]::before { background-image: url("chrome-extension://__MSG_@@extension_id__/flags/br.svg"); }
