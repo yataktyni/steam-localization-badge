@@ -197,3 +197,51 @@ test('language-specific community links follow the selected language', async () 
   assert.equal(controls.communityResources.hidden, true);
   assert.equal(controls.ukrainianSources.hidden, false);
 });
+
+test('options tabs hide inactive grid/stack panels via CSS and toggle aria-selected', async () => {
+  const css = fs.readFileSync('options.css', 'utf8');
+  assert.match(css, /\[hidden\]\s*\{\s*display:\s*none\s*!important;\s*\}/);
+
+  const controls = Object.fromEntries(['showPages','showTiles','enableKuli','showLbk','tilePosition','badgeType','targetLanguage'].map(id => [id, {
+    type: id.startsWith('show') || id === 'enableKuli' ? 'checkbox' : 'select-one', addEventListener(_, fn) { this.change = fn; }, appendChild() {},
+  }]));
+  for (const id of ['status','version','extensionId','promoStatus','bridgeStatus','checkBridge','copySetup','copyStatus','promoForm','promoCode','promoSubmit','promoLocked','promoActivated','ukrainianSources','communityResources','communityLinks','openSteamSetup','steam-setup','bridge-setup','panelDisplay','panelSteam','panelInfo']) {
+    controls[id] = { hidden: id !== 'panelDisplay', addEventListener(_, fn) { this.change = fn; }, appendChild() {} };
+  }
+  const tabs = ['display', 'steam', 'info'].map((tab, idx) => ({
+    dataset: { tab },
+    attrs: { 'aria-selected': String(idx === 0) },
+    focused: false,
+    handlers: {},
+    setAttribute(k, v) { this.attrs[k] = v; },
+    focus() { this.focused = true; },
+    addEventListener(type, fn) { this.handlers[type] = fn; },
+  }));
+  vm.runInNewContext(fs.readFileSync('languages.js', 'utf8') + '\n' + fs.readFileSync('translations.js', 'utf8') + '\n' + fs.readFileSync('options.js', 'utf8'), {
+    document: {
+      getElementById: id => controls[id],
+      createElement: () => ({}),
+      querySelectorAll: sel => sel === '[role="tab"]' ? tabs : [],
+      documentElement: {},
+    },
+    navigator: { language: 'uk' },
+    chrome: {
+      runtime: { id: 'a'.repeat(32), getManifest: () => ({ version: '0.3.1' }), sendMessage: async () => ({ error: true }) },
+      storage: { local: { get: async defaults => defaults, set: async () => {} } },
+    },
+  });
+  await new Promise(resolve => setImmediate(resolve));
+
+  tabs[1].handlers.click();
+  assert.equal(controls.panelDisplay.hidden, true);
+  assert.equal(controls.panelSteam.hidden, false);
+  assert.equal(controls.panelInfo.hidden, true);
+  assert.equal(tabs[1].attrs['aria-selected'], 'true');
+  assert.equal(tabs[0].attrs['aria-selected'], 'false');
+
+  tabs[1].handlers.keydown({ key: 'ArrowRight' });
+  assert.equal(controls.panelSteam.hidden, true);
+  assert.equal(controls.panelInfo.hidden, false);
+  assert.equal(tabs[2].attrs['aria-selected'], 'true');
+  assert.equal(tabs[2].focused, true);
+});

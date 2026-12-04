@@ -3,7 +3,7 @@
   "name": "steam-localization-badge",
   "common_name": "Steam Localization Badge",
   "description": "Displays official and community localization badges (plus LBK & Kuli for Ukrainian) directly in the Steam Library.",
-  "version": "0.3.0",
+  "version": "0.3.1",
   "backendType": "lua"
 }
 

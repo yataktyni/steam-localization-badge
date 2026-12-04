@@ -1,5 +1,6 @@
 :root { color-scheme: dark; font: 15px/1.5 system-ui, sans-serif; }
 * { box-sizing: border-box; }
+[hidden] { display: none !important; }
 body { margin: 0; background: #101923; color: #ecf4fc; }
 .layout { max-width: 960px; margin: 0 auto; padding: 32px 24px 64px; }
 .hero { display: flex; justify-content: space-between; gap: 16px; align-items: center; margin-bottom: 24px; }
@@ -35,6 +36,7 @@ a { color: #8ad4ff; }
 .notice { margin: 12px 0 0; color: #bcd8e9; font-size: 13px; min-height: 20px; }
 .connection { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin: 12px 0; padding: 10px 12px; border: 1px solid #30475b; border-radius: 6px; background: #112130; color: #bcd8e9; }
 .text-button { border: 0; padding: 2px 4px; background: transparent; color: #8ad4ff; font-weight: 600; }
+.text-button:hover { background: transparent; text-decoration: underline; }
 details { border-top: 1px solid #30475b; padding-top: 12px; margin-top: 12px; }
 summary { cursor: pointer; font-weight: 600; }
 li { margin: 8px 0; }
