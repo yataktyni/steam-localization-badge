@@ -69,6 +69,32 @@ class LbkHostTests(unittest.TestCase):
                 self.assertEqual(open_translation('490110', 'the_precinct', 'DELAWAR, DenK0_UA', temp, False)['error'], 'translation_unavailable')
                 self.assertEqual(start.call_count, 1)
 
+            with patch('native.lbk_host.sys.platform', 'darwin'), patch('native.lbk_host.subprocess.Popen') as popen:
+                result = open_translation('490110', 'the_precinct', 'DELAWAR, DenK0_UA', temp, True)
+                self.assertTrue(result['success'])
+                popen.assert_called_once()
+                self.assertEqual(popen.call_args.args[0], ['open', 'lbk://games/the_precinct/DELAWAR%2C%20DenK0_UA'])
+
+            with patch('native.lbk_host.sys.platform', 'linux'), patch('native.lbk_host._find_linux_launcher', return_value=('xdg', 'lbk.desktop')), patch('native.lbk_host.subprocess.Popen') as popen:
+                result = open_translation('490110', 'the_precinct', 'DELAWAR, DenK0_UA', temp, True)
+                self.assertTrue(result['success'])
+                popen.assert_called_once()
+                self.assertEqual(popen.call_args.args[0], ['xdg-open', 'lbk://games/the_precinct/DELAWAR%2C%20DenK0_UA'])
+
+    def test_posix_installer_creates_manifest_and_preserves_origins(self):
+        with tempfile.TemporaryDirectory() as temp:
+            home = Path(temp)
+            first = 'a' * 32
+            second = 'b' * 32
+            env = {**os.environ, 'HOME': str(home), 'XDG_DATA_HOME': str(home / '.local' / 'share'), 'XDG_CONFIG_HOME': str(home / '.config')}
+            subprocess.run(['sh', 'native/install.sh', '-e', first], check=True, env=env, capture_output=True)
+            subprocess.run(['sh', 'native/install.sh', '-e', second], check=True, env=env, capture_output=True)
+            manifest_path = home / '.local' / 'share' / 'steam-localization-badge' / 'native' / 'manifest.json'
+            manifest = json.loads(manifest_path.read_text(encoding='utf-8'))
+            self.assertEqual(manifest['allowed_origins'], [f'chrome-extension://{first}/', f'chrome-extension://{second}/'])
+            self.assertTrue(Path(manifest['path']).is_file())
+            self.assertTrue((home / '.config' / 'google-chrome' / 'NativeMessagingHosts' / 'com.steam_localization_badge.lbk.json').exists())
+
     def test_native_protocol_and_missing_database(self):
         with tempfile.TemporaryDirectory() as temp:
             msg = json.dumps({'appId': '490110'}).encode()

@@ -1,5 +1,6 @@
 // Adapted from decky-lang-badge src/patches/StoreTiles.ts and StorePatch.ts at 5ea78967df527934c1d2381bdcda55f47ce32ffe (GPL-3.0-only).
 (async () => {
+  if (typeof window !== 'undefined' && window.PLUGIN_LIST?.['steam-localization-badge']) return;
   const appId = location.pathname.match(/^\/app\/(\d+)(?:\/|$)/)?.[1];
   if (!appId) return;
   const settings = await chrome.storage.local.get({ showPages: true, enableKuli: true, showLbk: true, badgeType: 'full', targetLanguage: 'uk', trophyUnlocked: false });
@@ -16,106 +17,118 @@
   badge.setAttribute('role', 'status');
   badge.textContent = slbText(languageCode, 'checking');
   container.appendChild(badge);
-  let lbkLookup = Promise.resolve(null);
-  if (settings.showLbk && languageCode === 'uk') {
-    const lbk = document.createElement('a');
-    lbk.className = 'steam-localization-lbk-link btnv6_blue_hoverfade btn_medium';
-    lbk.href = 'https://lbklauncher.com/games';
-    lbk.target = '_blank';
-    lbk.rel = 'noopener noreferrer';
-    lbk.textContent = 'LBK';
-    lbk.title = 'Відкрити каталог LBK Launcher';
-    lbk.setAttribute('aria-label', lbk.title);
-    container.appendChild(lbk);
-    let selectedTranslation;
-    lbk.addEventListener('click', async event => {
-      if (!selectedTranslation || !event.isTrusted) return;
-      event.preventDefault();
-      try {
-        const opened = await chrome.runtime.sendMessage({ type: 'lbk-open', id: appId, ...selectedTranslation });
-        if (!opened?.success) throw new Error('LBK launch failed');
-      } catch {
-        lbk.textContent = 'LBK ⚠';
-        lbk.title = 'Не вдалося відкрити LBK. Оновіть локальний міст і перевірте встановлення лаунчера.';
-        lbk.setAttribute('aria-label', lbk.title);
-      }
-    });
-    lbkLookup = chrome.runtime.sendMessage({ type: 'lbk-lookup', id: appId }).then(result => {
-      if (result?.installed === false) {
-        lbk.href = 'https://lbklauncher.com/setup';
-        lbk.title = 'Налаштувати або завантажити LBK Launcher';
-      } else if (result?.installed === true && result.catalog === 'available') {
-        const translations = Array.isArray(result.translations) ? result.translations.filter(item =>
-          typeof item?.slug === 'string' && item.slug && typeof item.team === 'string' && item.team) : [];
-        if (!translations.length) {
-          lbk.remove();
-          return result;
-        }
-        const setLink = item => {
-          selectedTranslation = item;
-          lbk.href = `lbk://games/${encodeURIComponent(item.slug)}/${encodeURIComponent(item.team)}`;
-          lbk.removeAttribute('target');
-          lbk.title = `Відкрити переклад ${item.team} у LBK Launcher`;
-          lbk.setAttribute('aria-label', lbk.title);
-        };
-        setLink(translations[0]);
-        if (translations.length > 1) {
-          const select = document.createElement('select');
-          select.className = 'steam-localization-lbk-select';
-          select.setAttribute('aria-label', 'Команда перекладачів LBK');
-          translations.forEach((item, index) => {
-            const option = document.createElement('option');
-            option.value = String(index);
-            option.textContent = item.team;
-            select.appendChild(option);
-          });
-          select.addEventListener('change', () => setLink(translations[Number(select.value)]));
-          lbk.insertAdjacentElement('beforebegin', select);
-        }
-      }
-      lbk.setAttribute('aria-label', lbk.title);
-      return result;
-    }).catch(() => null);
+
+  function setBadgeLink(text, href, title, onClick) {
+    const link = document.createElement('a');
+    link.href = href;
+    if (/^https?:\/\//i.test(href)) {
+      link.target = '_blank';
+      link.rel = 'noopener noreferrer';
+    }
+    link.textContent = text;
+    link.setAttribute('aria-label', title || text);
+    if (onClick) link.addEventListener('click', event => onClick(event, link));
+    badge.title = title || text;
+    badge.textContent = '';
+    badge.appendChild(link);
+    return link;
   }
 
+  function validLbkTranslations(result) {
+    if (result?.catalog !== 'available' || !Array.isArray(result.translations)) return [];
+    return result.translations.filter(item =>
+      typeof item?.slug === 'string' && item.slug && typeof item?.team === 'string' && item.team);
+  }
+
+  function applyLbkTarget(text, lbkResult) {
+    const translations = validLbkTranslations(lbkResult);
+    if (!translations.length) return false;
+    let selected = translations[0];
+    const link = setBadgeLink(
+      text,
+      `lbk://games/${encodeURIComponent(selected.slug)}/${encodeURIComponent(selected.team)}`,
+      `Відкрити переклад ${selected.team} у LBK Launcher`,
+      async event => {
+        if (!event.isTrusted) return;
+        event.preventDefault();
+        try {
+          const opened = await chrome.runtime.sendMessage({ type: 'lbk-open', id: appId, ...selected });
+          if (!opened?.success) throw new Error('LBK launch failed');
+        } catch {
+          link.textContent = `${text} ⚠`;
+          badge.title = 'Не вдалося відкрити LBK. Оновіть локальний міст і перевірте встановлення лаунчера.';
+          link.setAttribute('aria-label', badge.title);
+        }
+      }
+    );
+    if (translations.length > 1) {
+      const select = document.createElement('select');
+      select.className = 'steam-localization-lbk-select';
+      select.setAttribute('aria-label', 'Команда перекладачів LBK');
+      translations.forEach((item, index) => {
+        const option = document.createElement('option');
+        option.value = String(index);
+        option.textContent = item.team;
+        select.appendChild(option);
+      });
+      select.addEventListener('change', () => {
+        selected = translations[Number(select.value)];
+        link.href = `lbk://games/${encodeURIComponent(selected.slug)}/${encodeURIComponent(selected.team)}`;
+        badge.title = `Відкрити переклад ${selected.team} у LBK Launcher`;
+        link.setAttribute('aria-label', badge.title);
+      });
+      container.appendChild(select);
+    }
+    return true;
+  }
+
+  const lbkLookup = settings.showLbk && languageCode === 'uk'
+    ? chrome.runtime.sendMessage({ type: 'lbk-lookup', id: appId }).catch(() => null)
+    : Promise.resolve(null);
 
   try {
     const steam = await chrome.runtime.sendMessage({ type: 'steam-languages', id: appId, language: languageCode }).catch(() => null);
+    let lbkResult = null;
+    if (settings.showLbk && languageCode === 'uk') {
+      let lbkTimer;
+      lbkResult = await Promise.race([
+        lbkLookup,
+        new Promise(resolve => { lbkTimer = setTimeout(() => resolve({ timedOut: true }), 3000); }),
+      ]).finally(() => clearTimeout(lbkTimer));
+    }
+
     if (steam?.official === true) {
       const audio = languageCode === 'ru' && typeof steam.fullAudio === 'boolean'
         ? steam.fullAudio ? ' (с озвучкой)' : ' (текст и/или субтитры, без полной озвучки)' : '';
-      badge.textContent = `${slbText(languageCode, 'official')}: ${language.name}${audio}`;
-      badge.title = badge.textContent;
+      const text = `${slbText(languageCode, 'official')}: ${language.name}${audio}`;
       badge.dataset.status = 'official';
+      if (!applyLbkTarget(text, lbkResult)) {
+        badge.textContent = text;
+        badge.title = text;
+      }
       return;
     }
 
-    // shortcut: wait at most three seconds for LBK, revisit if real hosts need longer.
-    let lbkTimer;
-    const lbkResult = await Promise.race([lbkLookup, new Promise(resolve => { lbkTimer = setTimeout(() => resolve({ timedOut: true }), 3000); })])
-      .finally(() => clearTimeout(lbkTimer));
-    if (lbkResult?.catalog === 'available' && Array.isArray(lbkResult.translations) &&
-        lbkResult.translations.some(item => typeof item?.slug === 'string' && item.slug && typeof item.team === 'string' && item.team)) {
-      badge.textContent = 'Український переклад у LBK Launcher';
-      badge.title = badge.textContent;
+    if (validLbkTranslations(lbkResult).length) {
       badge.dataset.status = 'community';
+      applyLbkTarget('Український переклад у LBK Launcher', lbkResult);
       return;
     }
+
     if (typeof steam?.official !== 'boolean') throw new Error('Languages unavailable');
     const name = steam.name;
     if (typeof name !== 'string' || !name.trim()) throw new Error('Game name unavailable');
-    const kuli = languageCode === 'ru' ? await chrome.runtime.sendMessage({ type: 'trophy-lookup', id: appId, name }).then(x => x?.error ? x : { result: x?.url ? { status: 'community', url: x.url } : null }) : settings.enableKuli && languageCode === 'uk' ? await chrome.runtime.sendMessage({ type: 'find-kuli', name }) : { result: null };
+    const kuli = languageCode === 'ru'
+      ? await chrome.runtime.sendMessage({ type: 'trophy-lookup', id: appId, name }).then(x => x?.error ? x : { result: x?.url ? { status: 'community', url: x.url } : null })
+      : settings.enableKuli && languageCode === 'uk'
+        ? await chrome.runtime.sendMessage({ type: 'find-kuli', name })
+        : { result: null };
     if (!kuli || kuli.error) throw new Error('Kuli unavailable');
     if (kuli.result) {
-      const link = document.createElement('a');
-      link.href = kuli.result.url;
-      link.target = '_blank';
-      link.rel = 'noopener noreferrer';
-      link.textContent = languageCode === 'ru' ? 'Перевод сообщества' : kuli.result.status === 'community' ? 'Переклад спільноти на Kuli' : 'Офіційна локалізація за даними Kuli';
-      link.setAttribute('aria-label', link.textContent);
-      badge.title = link.textContent;
-      badge.textContent = '';
-      badge.appendChild(link);
+      const text = languageCode === 'ru'
+        ? 'Перевод сообщества'
+        : kuli.result.status === 'community' ? 'Переклад спільноти на Kuli' : 'Офіційна локалізація за даними Kuli';
+      setBadgeLink(text, kuli.result.url, text);
       badge.dataset.status = kuli.result.status;
     } else {
       if (lbkResult?.timedOut) throw new Error('LBK lookup timed out');

@@ -4,35 +4,94 @@ Database lookup adapted from decky-lang-badge main.py at 5ea78967df527934c1d2381
 """
 import json
 from contextlib import closing
+import glob
 import os
 from pathlib import Path
 import re
+import shutil
 import sqlite3
 import struct
+import subprocess
 import sys
 from urllib.parse import quote
 
 
+def _find_linux_launcher():
+    home = Path.home()
+    for base in (home / 'Applications', home / '.local' / 'bin', home / 'Downloads'):
+        if base.is_dir():
+            for p in sorted(base.iterdir()):
+                if 'lbk' in p.name.lower() and p.name.lower().endswith('.appimage') and p.is_file():
+                    return ('appimage', str(p))
+    for flatpak_root in (
+        home / '.local' / 'share' / 'flatpak' / 'app' / 'com.lbk.launcher',
+        Path('/var/lib/flatpak/app/com.lbk.launcher'),
+    ):
+        if flatpak_root.is_dir():
+            return ('flatpak', 'com.lbk.launcher')
+    if shutil.which('xdg-mime'):
+        try:
+            res = subprocess.run(['xdg-mime', 'query', 'default', 'x-scheme-handler/lbk'],
+                                 capture_output=True, text=True, timeout=2)
+            if res.returncode == 0 and res.stdout.strip():
+                return ('xdg', res.stdout.strip())
+        except OSError:
+            pass
+    return None
+
+
+def _find_macos_launcher():
+    home = Path.home()
+    for app_path in (
+        home / 'Applications' / 'LBK Launcher.app',
+        Path('/Applications/LBK Launcher.app'),
+    ):
+        if app_path.is_dir():
+            return str(app_path)
+    return None
+
+
 def registered_launcher():
-    if sys.platform != 'win32':
-        return None
-    import winreg
-    try:
-        with winreg.OpenKey(winreg.HKEY_CLASSES_ROOT, r'lbk\shell\open\command') as key:
-            command = os.path.expandvars(winreg.QueryValueEx(key, None)[0])
-        match = re.match(r'^\s*"([^"]+\.exe)"', command, re.I) or re.match(r'^\s*(.+?\.exe)(?:\s|$)', command, re.I)
-        return bool(match and Path(match.group(1)).is_file())
-    except FileNotFoundError:
-        return False
-    except OSError:
-        return None
+    if sys.platform == 'win32':
+        import winreg
+        try:
+            with winreg.OpenKey(winreg.HKEY_CLASSES_ROOT, r'lbk\shell\open\command') as key:
+                command = os.path.expandvars(winreg.QueryValueEx(key, None)[0])
+            match = re.match(r'^\s*"([^"]+\.exe)"', command, re.I) or re.match(r'^\s*(.+?\.exe)(?:\s|$)', command, re.I)
+            return bool(match and Path(match.group(1)).is_file())
+        except FileNotFoundError:
+            return False
+        except OSError:
+            return None
+    if sys.platform == 'darwin':
+        return bool(_find_macos_launcher())
+    if sys.platform.startswith('linux'):
+        return bool(_find_linux_launcher())
+    return None
+
+
+def _find_lbk_db(appdata):
+    candidates = []
+    if appdata:
+        candidates.extend([Path(appdata) / name / 'lbk.db' for name in ('lbk-launcher', 'LBK Launcher')])
+    home = Path.home()
+    if sys.platform == 'darwin':
+        app_support = home / 'Library' / 'Application Support'
+        candidates.extend([app_support / name / 'lbk.db' for name in ('lbk-launcher', 'LBK Launcher')])
+    elif sys.platform != 'win32':
+        candidates.extend([
+            home / '.config' / 'lbk-launcher' / 'lbk.db',
+            home / '.config' / 'LBK Launcher' / 'lbk.db',
+            home / '.var' / 'app' / 'com.lbk.launcher' / 'config' / 'lbk-launcher' / 'lbk.db',
+            home / '.var' / 'app' / 'com.lbk.launcher' / 'config' / 'LBK Launcher' / 'lbk.db',
+        ])
+    return next((candidate for candidate in candidates if candidate.is_file()), None)
 
 
 def lookup(app_id, appdata, installed):
     if not isinstance(app_id, str) or not re.fullmatch(r'[0-9]{1,12}', app_id):
         raise ValueError('Invalid app ID')
-    candidates = [Path(appdata) / name / 'lbk.db' for name in ('lbk-launcher', 'LBK Launcher')]
-    path = next((candidate for candidate in candidates if candidate.is_file()), None)
+    path = _find_lbk_db(appdata)
     if not path:
         return {'installed': installed, 'catalog': 'unavailable', 'translations': []}
     try:
@@ -68,11 +127,26 @@ def open_translation(app_id, slug, team, appdata, installed):
     result = lookup(app_id, appdata, installed)
     if installed is not True or result['catalog'] != 'available' or {'slug': slug, 'team': team} not in result['translations']:
         return {'error': 'translation_unavailable'}
-    if sys.platform != 'win32':
-        return {'error': 'unsupported_platform'}
+    deep_link = f"lbk://games/{quote(slug, safe='')}/{quote(team, safe='')}"
     try:
-        os.startfile(f"lbk://games/{quote(slug, safe='')}/{quote(team, safe='')}")
-        return {'success': True}
+        if sys.platform == 'win32':
+            os.startfile(deep_link)
+            return {'success': True}
+        if sys.platform == 'darwin':
+            subprocess.Popen(['open', deep_link], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+            return {'success': True}
+        if sys.platform.startswith('linux'):
+            launcher = _find_linux_launcher()
+            if launcher and launcher[0] == 'xdg':
+                subprocess.Popen(['xdg-open', deep_link], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+            elif launcher and launcher[0] == 'appimage':
+                subprocess.Popen([launcher[1], deep_link], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+            elif launcher and launcher[0] == 'flatpak':
+                subprocess.Popen(['flatpak', 'run', launcher[1], deep_link], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+            else:
+                subprocess.Popen(['xdg-open', deep_link], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+            return {'success': True}
+        return {'error': 'unsupported_platform'}
     except OSError:
         return {'error': 'launch_failed'}
 

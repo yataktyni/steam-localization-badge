@@ -12,44 +12,116 @@
 <body>
   <main class="layout">
     <header class="hero">
-      <div><span class="eyebrow">STEAM LOCALIZATION BADGE</span><h1 data-copy="heroTitle">Ігри вашою мовою</h1><p data-copy="heroIntro">Налаштуйте бейджі локалізації для Steam Store та Steam Community.</p></div>
+      <div>
+        <h1 data-copy="heroTitle">Steam Localization Badge</h1>
+        <p data-copy="heroIntro">Бейджі локалізації для Steam Store та Steam Community.</p>
+      </div>
       <span class="version" id="version"></span>
     </header>
-    <div class="columns">
+
+    <nav class="tabs" role="tablist" aria-label="Options sections">
+      <button type="button" class="tab-btn" id="tabBtnDisplay" role="tab" aria-selected="true" aria-controls="panelDisplay" data-tab="display" data-copy="tabDisplay">Відображення</button>
+      <button type="button" class="tab-btn" id="tabBtnSteam" role="tab" aria-selected="false" aria-controls="panelSteam" data-tab="steam" data-copy="tabSteam">Клієнт Steam і LBK</button>
+      <button type="button" class="tab-btn" id="tabBtnInfo" role="tab" aria-selected="false" aria-controls="panelInfo" data-tab="info" data-copy="tabInfo">Інфо та підтримка</button>
+    </nav>
+
+    <section id="panelDisplay" class="tab-panel columns" role="tabpanel" aria-labelledby="tabBtnDisplay">
       <div class="stack">
         <section class="card" aria-labelledby="display-heading">
           <h2 id="display-heading" data-copy="display">Відображення</h2>
-          <label class="field" for="targetLanguage"><span data-i18n="target_language">Мова локалізації / Target language</span></label>
+          <label class="field" for="targetLanguage"><span data-i18n="target_language">Мова локалізації</span></label>
           <select id="targetLanguage"></select>
-          <label class="toggle"><span><strong data-i18n="show_on_store">Сторінки ігор</strong><small data-copy="pagesHelp">Показувати статус біля назви гри</small></span><input type="checkbox" id="showPages"></label>
-          <label class="toggle"><span><strong data-i18n="show_on_thumbnails">Картки ігор</strong><small data-copy="tilesHelp">Бейдж на видимих обкладинках</small></span><input type="checkbox" id="showTiles"></label>
+          <label class="toggle"><span><strong data-i18n="show_on_store">Сторінки ігор</strong><small data-copy="pagesHelp">Статус біля назви гри</small></span><input type="checkbox" id="showPages"></label>
+          <label class="toggle"><span><strong data-i18n="show_on_thumbnails">Картки ігор</strong><small data-copy="tilesHelp">Бейджі на видимих обкладинках</small></span><input type="checkbox" id="showTiles"></label>
           <label class="field" for="tilePosition"><span data-i18n="badge_position">Положення на картках</span></label>
           <select id="tilePosition"><option value="top-right" data-i18n="top_right">Вгорі праворуч</option><option value="top-left" data-i18n="top_left">Вгорі ліворуч</option><option value="bottom-right" data-i18n="bottom_right">Внизу праворуч</option><option value="bottom-left" data-i18n="bottom_left">Внизу ліворуч</option></select>
           <label class="field" for="badgeType"><span data-i18n="badge_type">Бейдж на сторінці гри</span></label>
           <select id="badgeType"><option value="full" data-i18n="type_full">Прапор і текст</option><option value="icon" data-i18n="type_default">Лише прапор</option></select>
-          <p id="status" class="notice" role="status" aria-live="polite" data-copy="refreshHelp">Після зміни налаштувань оновіть сторінку Steam.</p>
-        </section>
-        <section id="communityResources" class="card" aria-labelledby="community-heading" hidden><h2 id="community-heading" data-i18n="community">Спільнота</h2><div id="communityLinks"></div></section>
-        <section id="ukrainianSources" class="card" aria-labelledby="sources-heading" hidden>
-          <h2 id="sources-heading" data-copy="sources">Джерела перекладів</h2>
-          <p class="muted" data-copy="sourcesHelp">Kuli та LBK перевіряються для української мови.</p>
-          <label class="toggle"><span><strong>Kuli</strong><small data-copy="kuliHelp">Шукати переклади спільноти</small></span><input type="checkbox" id="enableKuli"></label>
-          <label class="toggle"><span><strong>LBK Launcher</strong><small data-copy="lbkHelp">Показувати посилання та перевіряти локальний каталог</small></span><input type="checkbox" id="showLbk"></label>
-          <div class="connection"><span id="bridgeStatus" role="status">Перевіряємо локальний міст...</span><button type="button" id="checkBridge" class="text-button" data-copy="checkAgain">Перевірити знову</button></div>
-          <details><summary data-copy="setupTitle">Налаштувати LBK у Windows</summary>
-            <ol><li><span data-copy="setupPython">Встановіть Python 3 з компонентом py, якщо його ще немає.</span></li><li><a href="native/lbk-setup.zip" download="lbk-setup.zip" data-copy="downloadBridge">Завантажте набір мосту</a> <span data-copy="extractBridge">та розпакуйте ZIP у зручну папку.</span></li><li data-copy="setupCommand">Скопіюйте команду нижче, запустіть її в PowerShell і вкажіть шлях до розпакованої папки.</li><li data-copy="setupRefresh">Оновіть розширення і сторінку гри.</li></ol>
-            <button type="button" id="copySetup" data-copy="copySetup">Скопіювати команду PowerShell</button><span id="copyStatus" role="status" aria-live="polite"></span>
-            <p class="muted" data-copy="bridgeHelp">Міст реєструється для поточного користувача Windows і читає локальну базу LBK. Автоматичне виконання програм із розширення недоступне.</p>
-          </details>
-          <a class="inline-link" href="https://lbklauncher.com/setup" target="_blank" rel="noopener noreferrer" data-copy="downloadLbk">Завантажити LBK Launcher ↗</a>
+          <p id="status" class="notice" role="status" aria-live="polite"></p>
         </section>
       </div>
-      <aside class="stack">
-        <section class="card support"><span class="eyebrow"><span data-copy="supportEyebrow">ПІДТРИМАТИ ПРОЄКТ</span></span><h2 data-copy="supportTitle">Подобається розширення?</h2><p data-copy="supportHelp">Підтримка допомагає розвивати проєкт і його версію для Steam Deck.</p><a class="button primary" href="https://ko-fi.com/yataktyni/tip" target="_blank" rel="noopener noreferrer"><span data-i18n="support_on_kofi">Підтримати на Ko-fi</span> ↗</a><a class="button secondary" href="https://nowpayments.io/donation/yataktyni" target="_blank" rel="noopener noreferrer" data-copy="cryptoSupport">Підтримати криптовалютою ↗</a></section>
-        <section class="card"><h2><span data-i18n="promo_code">Промокод</span></h2><div id="promoLocked" hidden><p class="muted" data-copy="trophyHelp">Відкрийте особливу трофейну мову за промокодом. Одноразовий код прив’язується до цього профілю розширення.</p><p><span data-copy="promoContact">Щоб отримати промокод, напишіть у X</span> <a class="inline-link" href="https://x.com/yataktyni" target="_blank" rel="noopener noreferrer">@yataktyni ↗</a></p><form id="promoForm"><label for="promoCode" data-i18n="promo_code">Промокод</label><input id="promoCode" type="text" autocomplete="off" maxlength="32" spellcheck="false"><button type="submit" id="promoSubmit" data-i18n="promo_activate">Активувати</button></form></div><p id="promoActivated" class="promo-activated" role="status" hidden><span aria-hidden="true">✓</span> <span data-i18n="promo_success">Трофейну мову розблоковано</span></p><p id="promoStatus" role="status" aria-live="polite">Перевіряємо стан активації...</p></section>
-        <section class="card"><h2 data-copy="about">Про проєкт</h2><p class="muted" data-copy="aboutHelp">Автор розширення з відкритим кодом: Yataktyni. Проєкт не пов’язаний зі Steam, Kuli або LBK Launcher.</p><a class="inline-link" href="https://github.com/yataktyni/steam-localization-badge" target="_blank" rel="noopener noreferrer" data-copy="extensionSource">Код розширення ↗</a><a class="inline-link" href="https://github.com/yataktyni/decky-lang-badge" target="_blank" rel="noopener noreferrer" data-copy="deckySource">Версія для Steam Deck ↗</a></section>
-      </aside>
-    </div>
+      <div class="stack">
+        <section id="communityResources" class="card" aria-labelledby="community-heading" hidden>
+          <h2 id="community-heading" data-i18n="community">Спільнота</h2>
+          <div id="communityLinks"></div>
+        </section>
+        <section id="ukrainianSources" class="card" aria-labelledby="sources-heading" hidden>
+          <h2 id="sources-heading" data-copy="sources">Джерела перекладів</h2>
+          <label class="toggle"><span><strong>Kuli.com.ua</strong><small data-copy="kuliHelp">Переклади спільноти</small></span><input type="checkbox" id="enableKuli"></label>
+          <label class="toggle"><span><strong>LBK Launcher</strong><small data-copy="lbkHelp">Опційний локальний міст для перевірки каталогу LBK і запуску в один клік</small></span><input type="checkbox" id="showLbk"></label>
+          <div class="connection">
+            <span id="bridgeStatus" role="status">Перевіряємо локальний міст...</span>
+            <button type="button" id="checkBridge" class="text-button" data-copy="checkAgain">Перевірити знову</button>
+          </div>
+          <a class="inline-link" id="openSteamSetup" href="#steam-setup" data-copy="openBridgeGuide">Налаштувати локальний міст або клієнт Steam</a>
+        </section>
+      </div>
+    </section>
+
+    <section id="panelSteam" class="tab-panel stack" role="tabpanel" aria-labelledby="tabBtnSteam" hidden>
+      <section class="card welcome" aria-labelledby="welcome-heading">
+        <h2 id="welcome-heading" data-copy="welcomeTitle">Варіанти роботи в Steam</h2>
+        <div class="welcome-actions">
+          <a class="button primary" href="https://store.steampowered.com/" target="_blank" rel="noopener noreferrer" data-copy="welcomeBrowser">Відкрити Steam у браузері ↗</a>
+          <a class="button" href="https://lbklauncher.com/setup" target="_blank" rel="noopener noreferrer" data-copy="downloadLbk">Завантажити LBK Launcher ↗</a>
+        </div>
+        <details id="steam-setup" open>
+          <summary data-copy="steamSetupTitle">Клієнт Steam на ПК та Steam Deck</summary>
+          <ol>
+            <li><span data-copy="steamSetupFirst">Повний клієнт Steam (Millennium): покриває Бібліотеку, обкладинки, Магазин, Спільноту, модалку LBK і досягнення без Extendium і без моста. Розпакуйте архів плагіна в Steam\millennium\plugins\steam-localization-badge й увімкніть у Millennium.</span> <a href="https://github.com/yataktyni/steam-localization-badge/tree/main/millennium-plugin" target="_blank" rel="noopener noreferrer" data-copy="steamSetupMillenniumGuide">Інструкція Millennium ↗</a> · <a href="https://github.com/yataktyni/steam-localization-badge/releases/latest" target="_blank" rel="noopener noreferrer" data-copy="steamSetupMillenniumDownload">Завантажити реліз ↗</a></li>
+            <li><span data-copy="steamSetupSecond">Ванільний клієнт Steam (без Millennium): відкрийте chrome://extensions/ або сторінку Chrome Web Store у внутрішньому браузері Steam та встановіть це розширення (працює на сторінках Магазину та Спільноти; Бібліотека доступна лише через Millennium).</span> <a href="https://github.com/yataktyni/steam-localization-badge#vanilla-steam" target="_blank" rel="noopener noreferrer" data-copy="steamSetupGuide">Інструкція на GitHub ↗</a> · <a href="https://github.com/yataktyni/steam-localization-badge/releases/latest" target="_blank" rel="noopener noreferrer" data-copy="steamSetupDownload">Завантажити архів ↗</a></li>
+            <li><a href="https://github.com/yataktyni/decky-lang-badge#installation" target="_blank" rel="noopener noreferrer" data-copy="welcomeDeck">Для Steam Deck встановіть Decky-плагін ↗</a></li>
+          </ol>
+        </details>
+        <details id="bridge-setup">
+          <summary data-copy="setupTitle">Опційний локальний міст LBK (лише для браузера та ванільного Steam без Millennium)</summary>
+          <p class="muted" data-copy="bridgeWhy">Міст потрібний лише якщо ви користуєтеся цим розширенням без Millennium і хочете бачити встановлені в lbk.db або Workshop переклади та запускати LBK Launcher прямо зі сторінок крамниці Steam.</p>
+          <ol>
+            <li><span data-copy="setupPython">Встановіть Python 3 (на Windows із компонентом py, на macOS або Linux пакет python3 із sqlite3) та LBK Launcher.</span> <a href="https://www.python.org/downloads/" target="_blank" rel="noopener noreferrer" data-copy="pythonLink">Завантажити Python ↗</a></li>
+            <li><a href="native/lbk-setup.zip" download="lbk-setup.zip" data-copy="downloadBridge">Завантажте набір мосту</a> <span data-copy="extractBridge">і розпакуйте ZIP, наприклад у папку Завантаження.</span></li>
+            <li data-copy="setupCommand">Скопіюйте ID нижче, відкрийте розпаковану папку: на Windows запустіть Install-LBK-Bridge.cmd, на macOS або Linux виконайте в терміналі sh install.sh, вставте ID та натисніть Enter.</li>
+            <li data-copy="setupRefresh">Після повідомлення про успіх поверніться на вкладку «Відображення» й натисніть «Перевірити знову».</li>
+          </ol>
+          <p class="muted" data-copy="setupExample">Наприклад: Downloads/lbk-setup/Install-LBK-Bridge.cmd (Windows) або sh ./install.sh (macOS / Linux).</p>
+          <p><span data-copy="extensionIdLabel">ID цього розширення:</span> <code id="extensionId"></code></p>
+          <button type="button" id="copySetup" data-copy="copySetup">Скопіювати ID</button><span id="copyStatus" role="status" aria-live="polite"></span>
+          <p class="muted" data-copy="bridgeHelp">Міст реєструється для поточного користувача Windows, macOS або Linux і лише читає локальну базу LBK без фонового автозапуску.</p>
+        </details>
+      </section>
+    </section>
+
+    <section id="panelInfo" class="tab-panel columns" role="tabpanel" aria-labelledby="tabBtnInfo" hidden>
+      <div class="stack">
+        <section class="card support">
+          <h2 data-copy="supportTitle">Підтримати проєкт</h2>
+          <p data-copy="supportHelp">Добровільна підтримка розвитку розширення та версії для Steam Deck.</p>
+          <a class="button primary" href="https://ko-fi.com/yataktyni/tip" target="_blank" rel="noopener noreferrer"><span data-i18n="support_on_kofi">Підтримати на Ko-fi</span> ↗</a>
+          <a class="button secondary" href="https://nowpayments.io/donation/yataktyni" target="_blank" rel="noopener noreferrer" data-copy="cryptoSupport">Підтримати криптовалютою ↗</a>
+        </section>
+        <section class="card">
+          <h2 data-copy="about">Про проєкт</h2>
+          <p class="muted" data-copy="aboutHelp">Автор: Yataktyni (GPL-3.0). Не афілійовано зі Steam, Kuli або LBK Launcher.</p>
+          <a class="inline-link" href="https://github.com/yataktyni/steam-localization-badge" target="_blank" rel="noopener noreferrer" data-copy="extensionSource">Код розширення ↗</a>
+          <a class="inline-link" href="https://github.com/yataktyni/decky-lang-badge" target="_blank" rel="noopener noreferrer" data-copy="deckySource">Версія для Steam Deck ↗</a>
+        </section>
+      </div>
+      <div class="stack">
+        <section class="card">
+          <h2><span data-i18n="promo_code">Промокод</span></h2>
+          <div id="promoLocked" hidden>
+            <p class="muted" data-copy="trophyHelp">Безкоштовний промокод відкриває додаткову трофейну мову для цього профілю розширення.</p>
+            <p><span data-copy="promoContact">Запитати промокод у X</span> <a class="inline-link" href="https://x.com/yataktyni" target="_blank" rel="noopener noreferrer">@yataktyni ↗</a></p>
+            <form id="promoForm">
+              <label for="promoCode" data-i18n="promo_code">Промокод</label>
+              <input id="promoCode" type="text" autocomplete="off" maxlength="32" spellcheck="false">
+              <button type="submit" id="promoSubmit" data-i18n="promo_activate">Активувати</button>
+            </form>
+          </div>
+          <p id="promoActivated" class="promo-activated" role="status" hidden><span aria-hidden="true">✓</span> <span data-i18n="promo_success">Трофейну мову розблоковано</span></p>
+          <p id="promoStatus" role="status" aria-live="polite"></p>
+        </section>
+      </div>
+    </section>
   </main>
 </body>
 </html>

@@ -15,7 +15,7 @@ ICONS = tuple(f'icons/icon{size}.png' for size in (16, 32, 48, 128))
 LOCALES = tuple(path.relative_to(ROOT).as_posix() for path in sorted((ROOT / '_locales').glob('*/messages.json')))
 FILES = FLAGS + ICONS + LOCALES + ('LICENSE-ultimate-steam-enhancer', 'background.js', 'languages.js', 'translations.js', 'content.js', 'content.css', 'tiles.js', 'library.js', 'options.html', 'options.js', 'options.css', 'flag-ukraine.png', 'native/lbk-setup.zip', 'manifest.json')
 DEV_FILES = ()
-NATIVE_FILES = ('install.ps1', 'host.cmd', 'lbk_host.py')
+NATIVE_FILES = ('Install-LBK-Bridge.cmd', 'install.ps1', 'host.cmd', 'install.sh', 'host.sh', 'lbk_host.py')
 
 
 def ensure_native_archive():

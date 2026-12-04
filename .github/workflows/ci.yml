@@ -27,9 +27,9 @@ jobs:
         run: node --test tests/*.test.js
       - name: Test native bridge and packaging
         run: python -m unittest discover -s tests -p 'test_*.py'
-      - name: Build extension package
+      - name: Build extension and Millennium packages
         run: python dev/package.py
-      - name: Upload tested package
+      - name: Upload tested packages
         uses: actions/upload-artifact@v4
         with:
           name: chromium-extension
@@ -63,8 +63,8 @@ jobs:
             Expand-Archive -Path native/lbk-setup.zip -DestinationPath $setup
             $first = 'a' * 32
             $second = 'b' * 32
-            & powershell -NoProfile -ExecutionPolicy Bypass -File (Join-Path $setup 'install.ps1') -ExtensionId $first
-            if ($LASTEXITCODE -ne 0) { throw 'First installation failed.' }
+            function Read-Host { param($Prompt) return $first }
+            & (Join-Path $setup 'install.ps1')
             & powershell -NoProfile -ExecutionPolicy Bypass -File (Join-Path $setup 'install.ps1') -ExtensionId $second
             if ($LASTEXITCODE -ne 0) { throw 'Second installation failed.' }
             $manifestPath = (Get-Item $key).GetValue('')

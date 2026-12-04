@@ -40,7 +40,9 @@ jobs:
         run: |
           set -euo pipefail
           package="dist/steam-localization-badge-${RELEASE_TAG#v}.zip"
+          millennium_package="dist/steam-localization-badge-millennium-${RELEASE_TAG#v}.zip"
           test -f "$package"
-          (cd dist && sha256sum "$(basename "$package")" > SHA256SUMS.txt)
-          gh release create "$RELEASE_TAG" "$package" dist/SHA256SUMS.txt \
+          test -f "$millennium_package"
+          (cd dist && sha256sum "$(basename "$package")" "$(basename "$millennium_package")" > SHA256SUMS.txt)
+          gh release create "$RELEASE_TAG" "$package" "$millennium_package" dist/SHA256SUMS.txt \
             --verify-tag --draft --title "$RELEASE_TAG" --generate-notes

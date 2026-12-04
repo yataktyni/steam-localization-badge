@@ -7,35 +7,92 @@ const communityLinks = document.getElementById('communityLinks');
 const promoStatus = document.getElementById('promoStatus');
 const promoLocked = document.getElementById('promoLocked');
 const promoActivated = document.getElementById('promoActivated');
+const tabButtons = [...(document.querySelectorAll('[role="tab"]') || [])];
+const tabPanels = {
+  display: document.getElementById('panelDisplay'),
+  steam: document.getElementById('panelSteam'),
+  info: document.getElementById('panelInfo'),
+};
+function switchTab(name, focusBtn = false) {
+  for (const btn of tabButtons) {
+    const active = btn.dataset?.tab === name;
+    btn.setAttribute?.('aria-selected', String(active));
+    if (active && focusBtn) btn.focus?.();
+  }
+  for (const [key, panel] of Object.entries(tabPanels)) {
+    if (panel) panel.hidden = key !== name;
+  }
+}
+for (let i = 0; i < tabButtons.length; i++) {
+  const btn = tabButtons[i];
+  btn.addEventListener?.('click', () => switchTab(btn.dataset?.tab));
+  btn.addEventListener?.('keydown', event => {
+    if (event.key === 'ArrowRight') switchTab(tabButtons[(i + 1) % tabButtons.length].dataset?.tab, true);
+    else if (event.key === 'ArrowLeft') switchTab(tabButtons[(i - 1 + tabButtons.length) % tabButtons.length].dataset?.tab, true);
+  });
+}
+document.getElementById('openSteamSetup')?.addEventListener('click', event => {
+  event?.preventDefault?.();
+  switchTab('steam');
+  const setupEl = document.getElementById('steam-setup');
+  const bridgeEl = document.getElementById('bridge-setup');
+  if (setupEl) setupEl.open = true;
+  if (bridgeEl) bridgeEl.open = true;
+});
 let trophyUnlocked = false;
 const englishCopy = {
-  heroTitle: 'Games in your language', heroIntro: 'Configure localization badges for Steam Store and Steam Community.',
-  display: 'Display', pagesHelp: 'Show the status next to the game title', tilesHelp: 'Show badges on visible covers',
-  sources: 'Translation sources', sourcesHelp: 'Kuli and LBK are checked for Ukrainian.', kuliHelp: 'Find community translations',
-  lbkHelp: 'Show the link and check the local catalog', setupTitle: 'Set up LBK on Windows',
-  supportTitle: 'Enjoying the extension?', supportHelp: 'Your support helps develop this project and its Steam Deck version.',
-  trophyHelp: 'Unlock a special trophy language with a promo code. A single-use code is tied to this extension profile.',
-  promoContact: 'For a promo code, contact on X',
-  refreshHelp: 'Refresh the Steam page to apply changes.', checkAgain: 'Check again',
-  setupPython: 'Install Python 3 with the py launcher if needed.', downloadBridge: 'Download the bridge package', extractBridge: 'and extract the ZIP.',
-  setupCommand: 'Copy the command below, run it in PowerShell and enter the extracted folder path.', setupRefresh: 'Reload the extension and game page.',
-  copySetup: 'Copy PowerShell command', bridgeHelp: 'The bridge is registered for the current Windows user and reads the local LBK database. Extensions cannot run programs automatically.',
-  downloadLbk: 'Download LBK Launcher ↗', cryptoSupport: 'Support with cryptocurrency ↗', extensionSource: 'Extension source ↗', deckySource: 'Steam Deck version ↗', supportEyebrow: 'SUPPORT THE PROJECT',
-  about: 'About', aboutHelp: 'Open-source extension by Yataktyni. Not affiliated with Steam, Kuli or LBK Launcher.',
+  tabDisplay: 'Display', tabSteam: 'Steam Client & LBK', tabInfo: 'Info & Support',
+  welcomeTitle: 'Steam Client Options', welcomeBrowser: 'Open Steam in browser ↗', steamSetupTitle: 'Desktop Steam & Steam Deck',
+  steamSetupFirst: 'Full Steam client (Millennium): covers Library, covers, Store, Community, LBK modal, and achievements without Extendium or the native bridge. Extract the plugin into Steam\\millennium\\plugins\\steam-localization-badge and enable it in Millennium.',
+  steamSetupMillenniumGuide: 'Millennium guide ↗', steamSetupMillenniumDownload: 'Download release ↗',
+  steamSetupSecond: 'Vanilla Steam client (without Millennium): open chrome://extensions/ or Chrome Web Store inside Steam built-in browser and install this extension (works on Store and Community pages; Steam Library requires Millennium).',
+  steamSetupGuide: 'GitHub guide ↗', steamSetupDownload: 'Download ZIP ↗', welcomeDeck: 'On Steam Deck? Install Decky plugin ↗',
+  heroTitle: 'Steam Localization Badge', heroIntro: 'Localization badges for Steam Store and Steam Community.',
+  display: 'Display', pagesHelp: 'Status next to game title', tilesHelp: 'Badges on visible covers',
+  sources: 'Translation sources', kuliHelp: 'Community translations',
+  lbkHelp: 'Optional local bridge for LBK catalog checks and 1-click launch', openBridgeGuide: 'Configure local LBK bridge or Steam client',
+  setupTitle: 'Optional local LBK bridge (for browser & vanilla Steam without Millennium)',
+  bridgeWhy: 'Only needed if you run this extension outside Millennium and want local lbk.db or Workshop status and 1-click LBK Launcher launch from Steam Store pages.',
+  supportTitle: 'Support the project', supportHelp: 'Voluntary support for developing this extension and the Steam Deck plugin.',
+  trophyHelp: 'Free promo code unlocks an additional trophy language for this browser profile.',
+  promoContact: 'Request a promo code on X',
+  checkAgain: 'Check again',
+  setupPython: 'Install Python 3 (with the py launcher on Windows, or python3 with sqlite3 on macOS/Linux) and LBK Launcher.',
+  pythonLink: 'Download Python ↗', downloadBridge: 'Download the bridge package', extractBridge: 'and extract the ZIP, for example in Downloads.',
+  setupCommand: 'Copy the ID below, open the extracted folder: on Windows run Install-LBK-Bridge.cmd, on macOS or Linux run sh install.sh in a terminal, paste the ID and press Enter.',
+  setupRefresh: 'After success, return to Display and select Check again.',
+  setupExample: 'Example: Downloads/lbk-setup/Install-LBK-Bridge.cmd (Windows) or sh ./install.sh (macOS / Linux).',
+  extensionIdLabel: 'This extension ID:', copySetup: 'Copy ID',
+  bridgeHelp: 'Registered per Windows, macOS or Linux user; reads the local LBK database only, with no background autostart.',
+  downloadLbk: 'Download LBK Launcher ↗', cryptoSupport: 'Support with cryptocurrency ↗', extensionSource: 'Extension source ↗', deckySource: 'Steam Deck version ↗',
+  about: 'About', aboutHelp: 'Author: Yataktyni (GPL-3.0). Not affiliated with Steam, Kuli or LBK Launcher.',
 };
 const trophyCopy = {
-  heroTitle: 'Игры на вашем языке', heroIntro: 'Настройте значки локализации для Steam Store и Steam Community.',
-  display: 'Отображение', pagesHelp: 'Показывать статус рядом с названием игры', tilesHelp: 'Значки на видимых обложках',
-  sources: 'Источники переводов', sourcesHelp: 'Kuli и LBK проверяются для украинского языка.', kuliHelp: 'Искать переводы сообщества',
-  lbkHelp: 'Показывать ссылку и проверять локальный каталог', setupTitle: 'Настроить LBK в Windows',
-  supportTitle: 'Нравится расширение?', supportHelp: 'Поддержка помогает развивать проект и его версию для Steam Deck.',
-  trophyHelp: 'Откройте особый трофейный язык с помощью промокода. Одноразовый код привязывается к этому профилю расширения.', promoContact: 'Чтобы получить промокод, напишите в X',
-  about: 'О проекте', aboutHelp: 'Автор расширения с открытым кодом: Yataktyni. Проект не связан со Steam, Kuli или LBK Launcher.',
-  refreshHelp: 'Обновите страницу Steam, чтобы применить изменения.', checkAgain: 'Проверить снова',
-  setupPython: 'Установите Python 3 с компонентом py, если он еще не установлен.', downloadBridge: 'Скачать пакет моста', extractBridge: 'и распакуйте ZIP в удобную папку.',
-  setupCommand: 'Скопируйте команду ниже, запустите ее в PowerShell и укажите путь к распакованной папке.', setupRefresh: 'Обновите расширение и страницу игры.',
-  copySetup: 'Скопировать команду PowerShell', bridgeHelp: 'Мост регистрируется для текущего пользователя Windows и читает локальную базу LBK. Расширение не может запускать программы автоматически.',
-  downloadLbk: 'Скачать LBK Launcher ↗', cryptoSupport: 'Поддержать криптовалютой ↗', extensionSource: 'Код расширения ↗', deckySource: 'Версия для Steam Deck ↗', supportEyebrow: 'ПОДДЕРЖАТЬ ПРОЕКТ',
+  tabDisplay: 'Отображение', tabSteam: 'Клиент Steam и LBK', tabInfo: 'Инфо и поддержка',
+  welcomeTitle: 'Варианты работы в Steam', welcomeBrowser: 'Открыть Steam в браузере ↗', steamSetupTitle: 'Клиент Steam на ПК и Steam Deck',
+  steamSetupFirst: 'Полный клиент Steam (Millennium): покрывает Библиотеку, обложки, Магазин, Сообщество, модалку LBK и достижения без Extendium и моста. Распакуйте плагин в Steam\\millennium\\plugins\\steam-localization-badge и включите в Millennium.',
+  steamSetupMillenniumGuide: 'Инструкция Millennium ↗', steamSetupMillenniumDownload: 'Скачать релиз ↗',
+  steamSetupSecond: 'Ванильный клиент Steam (без Millennium): откройте chrome://extensions/ или Chrome Web Store во встроенном браузере Steam и установите это расширение (работает в Магазине и Сообществе; Библиотека требует Millennium).',
+  steamSetupGuide: 'Инструкция на GitHub ↗', steamSetupDownload: 'Скачать архив ↗', welcomeDeck: 'Для Steam Deck установите плагин Decky ↗',
+  heroTitle: 'Steam Localization Badge', heroIntro: 'Значки локализации для Steam Store и Steam Community.',
+  display: 'Отображение', pagesHelp: 'Статус рядом с названием игры', tilesHelp: 'Значки на видимых обложках',
+  sources: 'Источники переводов', kuliHelp: 'Переводы сообщества',
+  lbkHelp: 'Опциональный локальный мост для проверки каталога LBK и запуска в один клик', openBridgeGuide: 'Настроить локальный мост или клиент Steam',
+  setupTitle: 'Опциональный локальный мост LBK (только для браузера и ванильного Steam без Millennium)',
+  bridgeWhy: 'Мост нужен только если вы используете это расширение без Millennium и хотите видеть локальные переводы lbk.db/Workshop и запускать LBK Launcher прямо из магазина Steam.',
+  supportTitle: 'Поддержать проект', supportHelp: 'Добровольная поддержка развития расширения и версии для Steam Deck.',
+  trophyHelp: 'Бесплатный промокод открывает дополнительный трофейный язык для этого профиля расширения.',
+  promoContact: 'Запросить промокод в X',
+  about: 'О проекте', aboutHelp: 'Автор: Yataktyni (GPL-3.0). Не связано со Steam, Kuli или LBK Launcher.',
+  checkAgain: 'Проверить снова',
+  setupPython: 'Установите Python 3 (на Windows с компонентом py, на macOS или Linux пакет python3 с sqlite3) и LBK Launcher.',
+  pythonLink: 'Скачать Python ↗', downloadBridge: 'Скачать пакет моста', extractBridge: 'и распакуйте ZIP, например в папку Загрузки.',
+  setupCommand: 'Скопируйте ID ниже, откройте распакованную папку: на Windows запустите Install-LBK-Bridge.cmd, на macOS или Linux выполните в терминале sh install.sh, вставьте ID и нажмите Enter.',
+  setupRefresh: 'После успеха вернитесь на вкладку «Отображение» и нажмите «Проверить снова».',
+  setupExample: 'Например: Downloads/lbk-setup/Install-LBK-Bridge.cmd (Windows) или sh ./install.sh (macOS / Linux).',
+  extensionIdLabel: 'ID этого расширения:', copySetup: 'Скопировать ID',
+  bridgeHelp: 'Мост регистрируется для текущего пользователя Windows, macOS или Linux и только читает локальную базу LBK без фонового автозапуска.',
+  downloadLbk: 'Скачать LBK Launcher ↗', cryptoSupport: 'Поддержать криптовалютой ↗', extensionSource: 'Код расширения ↗', deckySource: 'Версия для Steam Deck ↗',
 };
 const messages = {
   uk: { checking: 'Перевіряємо...', invalid: 'Невірний формат промокоду.', success: 'Трофейну мову розблоковано.', failure: 'Не вдалося перевірити промокод. Спробуйте ще раз.', saved: 'Збережено. Оновіть сторінку Steam, щоб застосувати зміни.', saveError: 'Не вдалося зберегти налаштування.', loadError: 'Не вдалося завантажити налаштування.', copied: ' Скопійовано.', manual: ' Скопіюйте вручну:', bridgeChecking: 'Перевіряємо локальний міст...', bridgeMissing: 'Міст не підключений.', bridgeNoApp: 'Міст підключений. Протокол LBK не зареєстрований: перевірте встановлення лаунчера.', bridgeOk: 'Міст і локальний каталог LBK доступні.', bridgeUnknown: 'Міст підключений, але стан лаунчера визначити не вдалося.', bridgeNoCatalog: 'Міст підключений, але каталог LBK недоступний.' },
@@ -68,6 +125,7 @@ function translateOptions(code) {
   document.documentElement.lang = lang;
 }
 document.getElementById('version').textContent = `v${chrome.runtime.getManifest().version}`;
+document.getElementById('extensionId').textContent = chrome.runtime.id;
 
 function addLanguages(unlocked) {
   languageSelect.textContent = '';
@@ -100,9 +158,9 @@ async function checkBridge() {
 document.getElementById('checkBridge').addEventListener('click', checkBridge);
 document.getElementById('copySetup').addEventListener('click', async () => {
   const output = document.getElementById('copyStatus');
-  const command = `powershell -NoProfile -ExecutionPolicy Bypass -File (Join-Path (Read-Host 'LBK setup folder') 'install.ps1') -ExtensionId ${chrome.runtime.id}`;
-  try { await navigator.clipboard.writeText(command); output.textContent = msg('copied'); }
-  catch { output.textContent = `${msg('manual')} ${command}`; }
+  const id = chrome.runtime.id;
+  try { await navigator.clipboard.writeText(id); output.textContent = msg('copied'); }
+  catch { output.textContent = `${msg('manual')} ${id}`; }
 });
 
 function withTimeout(promise, delay = 10000) {
@@ -156,6 +214,11 @@ document.getElementById('promoForm').addEventListener('submit', async event => {
 (async () => {
   try {
     const settings = await chrome.storage.local.get(defaults);
+    if (typeof location !== 'undefined' && (location.hash === '#steam-setup' || location.hash === '#bridge-setup')) {
+      switchTab('steam');
+      const targetEl = document.getElementById(location.hash.slice(1));
+      if (targetEl) targetEl.open = true;
+    }
     trophyUnlocked = settings.trophyUnlocked;
     promoLocked.hidden = trophyUnlocked;
     promoActivated.hidden = !trophyUnlocked;

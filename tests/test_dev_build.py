@@ -115,7 +115,7 @@ class DevBuildTests(unittest.TestCase):
         with zipfile.ZipFile(package) as archive:
             names = set(archive.namelist())
             self.assertTrue(all('\\' not in name for name in names))
-            self.assertFalse(any(name.startswith(('.git/', '.agent/', '.dev-extension/', 'tests/')) for name in names))
+            self.assertFalse(any(name.startswith(('.git/', '.agent/', '.dev-extension/', 'tests/', 'millennium-plugin/')) for name in names))
             for size, name in manifest['icons'].items():
                 data = archive.read(name)
                 self.assertEqual(data[:8], b'\x89PNG\r\n\x1a\n')
@@ -126,6 +126,37 @@ class DevBuildTests(unittest.TestCase):
                 self.assertEqual(set(native.namelist()), set(watch.NATIVE_FILES))
                 for name in watch.NATIVE_FILES:
                     self.assertEqual(native.read(name), (watch.ROOT / 'native' / name).read_bytes())
+
+    def test_millennium_package_builds_separately_and_contains_required_files(self):
+        from subprocess import run
+        import sys
+
+        run([sys.executable, 'dev/package.py'], check=True, capture_output=True)
+        manifest = json.loads((watch.ROOT / 'manifest.json').read_text(encoding='utf-8'))
+        package = watch.ROOT / 'dist' / f"steam-localization-badge-millennium-{manifest['version']}.zip"
+        self.assertTrue(package.is_file())
+        with zipfile.ZipFile(package) as archive:
+            names = set(archive.namelist())
+            expected_flags = {f'flags/{path.name}' for path in (watch.ROOT / 'millennium-plugin' / 'flags').glob('*.svg')}
+            self.assertGreaterEqual(len(expected_flags), 29)
+            self.assertEqual(
+                names,
+                {
+                    'plugin.json',
+                    'backend/main.lua',
+                    'backend/lbk_query.py',
+                    '.millennium/Dist/index.js',
+                    '.millennium/Dist/webkit.js',
+                    'README.md',
+                    'LICENSE',
+                    'flags/LICENSE',
+                    *expected_flags,
+                },
+            )
+            plugin_manifest = json.loads(archive.read('plugin.json').decode('utf-8'))
+            self.assertEqual(plugin_manifest['name'], 'steam-localization-badge')
+            self.assertEqual(plugin_manifest['backendType'], 'lua')
+            self.assertEqual(plugin_manifest['version'], manifest['version'])
 
 
 if __name__ == '__main__':

@@ -1,5 +1,8 @@
-param([Parameter(Mandatory = $true)][ValidatePattern('^[a-p]{32}$')][string]$ExtensionId)
+param([string]$ExtensionId)
 $ErrorActionPreference = 'Stop'
+if (-not $ExtensionId) { $ExtensionId = Read-Host 'Paste the extension ID from the extension settings' }
+$ExtensionId = $ExtensionId.Trim()
+if ($ExtensionId -notmatch '^[a-p]{32}$') { throw 'Invalid extension ID. Copy the ID from the extension settings and retry.' }
 if (-not (Get-Command py.exe -ErrorAction SilentlyContinue)) { throw 'Python launcher (py.exe) was not found. Install Python 3 from python.org and retry.' }
 & py.exe -3 -c 'import sqlite3'
 if ($LASTEXITCODE -ne 0) { throw 'Python 3 with SQLite is required.' }

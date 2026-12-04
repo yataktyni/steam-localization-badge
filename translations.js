@@ -26,7 +26,9 @@ var SLB_TEXT = {
     "promo_code": "Promo code",
     "promo_activate": "Activate",
     "promo_success": "Trophy language unlocked",
-    "promo_failed": "Invalid code or service unavailable"
+    "promo_failed": "Invalid code or service unavailable",
+    "checking": "Checking localization...",
+    "unavailable": "Localization data unavailable"
   },
   "uk": {
     "official": "Офіційна",
@@ -54,7 +56,9 @@ var SLB_TEXT = {
     "promo_code": "Промокод",
     "promo_activate": "Активувати",
     "promo_success": "Трофейну мову розблоковано",
-    "promo_failed": "Недійсний код або сервіс недоступний"
+    "promo_failed": "Недійсний код або сервіс недоступний",
+    "checking": "Перевірка локалізації...",
+    "unavailable": "Дані про локалізацію недоступні"
   },
   "ru": {
     "official": "Официальный",
@@ -82,7 +86,9 @@ var SLB_TEXT = {
     "promo_code": "Промокод",
     "promo_activate": "Активировать",
     "promo_success": "Трофейный язык разблокирован",
-    "promo_failed": "Неверный код или сервис недоступен"
+    "promo_failed": "Неверный код или сервис недоступен",
+    "checking": "Проверка локализации...",
+    "unavailable": "Данные о локализации недоступны"
   },
   "pl": {
     "official": "Oficjalna",
@@ -107,7 +113,12 @@ var SLB_TEXT = {
     "promo_code": "Kod promocyjny",
     "promo_activate": "Aktywuj",
     "promo_success": "Odblokowano język trofealny",
-    "promo_failed": "Nieprawidłowy kod lub usługa jest niedostępna"
+    "promo_failed": "Nieprawidłowy kod lub usługa jest niedostępna",
+    "donate": "Wesprzyj",
+    "support_on_kofi": "Wesprzyj na Ko-fi",
+    "lbk_integration": "Integracja z LBK Launcher",
+    "checking": "Sprawdzanie...",
+    "unavailable": "Niedostępne"
   },
   "cs": {
     "official": "Oficiální",
@@ -132,7 +143,12 @@ var SLB_TEXT = {
     "promo_code": "Propagační kód",
     "promo_activate": "Aktivovat",
     "promo_success": "Trofejní jazyk odemčen",
-    "promo_failed": "Neplatný kód nebo nedostupná služba"
+    "promo_failed": "Neplatný kód nebo nedostupná služba",
+    "donate": "Přispět",
+    "support_on_kofi": "Podpořit na Ko-fi",
+    "lbk_integration": "Integrace LBK Launcher",
+    "checking": "Kontrola...",
+    "unavailable": "Nedostupné"
   },
   "tr": {
     "official": "Resmi",
@@ -157,7 +173,12 @@ var SLB_TEXT = {
     "promo_code": "Promosyon kodu",
     "promo_activate": "Etkinleştir",
     "promo_success": "Ganimet dili açıldı",
-    "promo_failed": "Kod geçersiz veya hizmet kullanılamıyor"
+    "promo_failed": "Kod geçersiz veya hizmet kullanılamıyor",
+    "donate": "Bağış Yap",
+    "support_on_kofi": "Ko-fi üzerinden destekle",
+    "lbk_integration": "LBK Launcher Entegrasyonu",
+    "checking": "Kontrol ediliyor...",
+    "unavailable": "Kullanılamıyor"
   },
   "pt-BR": {
     "official": "Oficial",
@@ -182,7 +203,12 @@ var SLB_TEXT = {
     "promo_code": "Código promocional",
     "promo_activate": "Ativar",
     "promo_success": "Idioma troféu desbloqueado",
-    "promo_failed": "Código inválido ou serviço indisponível"
+    "promo_failed": "Código inválido ou serviço indisponível",
+    "donate": "Doar",
+    "support_on_kofi": "Apoiar no Ko-fi",
+    "lbk_integration": "Integração com LBK Launcher",
+    "checking": "Verificando...",
+    "unavailable": "Indisponível"
   },
   "pt": {
     "official": "Oficial",
@@ -207,7 +233,12 @@ var SLB_TEXT = {
     "promo_code": "Código promocional",
     "promo_activate": "Ativar",
     "promo_success": "Idioma troféu desbloqueado",
-    "promo_failed": "Código inválido ou serviço indisponível"
+    "promo_failed": "Código inválido ou serviço indisponível",
+    "donate": "Doar",
+    "support_on_kofi": "Apoiar no Ko-fi",
+    "lbk_integration": "Integração com LBK Launcher",
+    "checking": "A verificar...",
+    "unavailable": "Indisponível"
   },
   "es": {
     "official": "Oficial",
@@ -232,7 +263,12 @@ var SLB_TEXT = {
     "promo_code": "Código promocional",
     "promo_activate": "Activar",
     "promo_success": "Idioma trofeo desbloqueado",
-    "promo_failed": "Código no válido o servicio no disponible"
+    "promo_failed": "Código no válido o servicio no disponible",
+    "donate": "Donar",
+    "support_on_kofi": "Apoyar en Ko-fi",
+    "lbk_integration": "Integración con LBK Launcher",
+    "checking": "Comprobando...",
+    "unavailable": "No disponible"
   },
   "es-419": {
     "official": "Oficial",
@@ -253,7 +289,16 @@ var SLB_TEXT = {
     "support_title": "Apoyar al Autor",
     "crypto_support": "Cripto",
     "show_on_store": "Mostrar en la Tienda Steam",
-    "show_on_thumbnails": "Mostrar en Portadas de Biblioteca"
+    "show_on_thumbnails": "Mostrar en Portadas de Biblioteca",
+    "donate": "Donar",
+    "support_on_kofi": "Apoyar en Ko-fi",
+    "lbk_integration": "Integración con LBK Launcher",
+    "checking": "Comprobando...",
+    "unavailable": "No disponible",
+    "promo_code": "Código promocional",
+    "promo_activate": "Activar",
+    "promo_success": "Idioma trofeo desbloqueado",
+    "promo_failed": "Código no válido o servicio no disponible"
   },
   "de": {
     "official": "Offiziell",
@@ -278,7 +323,12 @@ var SLB_TEXT = {
     "promo_code": "Aktionscode",
     "promo_activate": "Aktivieren",
     "promo_success": "Trophäensprache freigeschaltet",
-    "promo_failed": "Ungültiger Code oder Dienst nicht verfügbar"
+    "promo_failed": "Ungültiger Code oder Dienst nicht verfügbar",
+    "donate": "Spenden",
+    "support_on_kofi": "Auf Ko-fi unterstützen",
+    "lbk_integration": "LBK-Launcher-Integration",
+    "checking": "Prüfung läuft...",
+    "unavailable": "Nicht verfügbar"
   },
   "fr": {
     "official": "Officielle",
@@ -303,7 +353,12 @@ var SLB_TEXT = {
     "promo_code": "Code promotionnel",
     "promo_activate": "Activer",
     "promo_success": "Langue trophée débloquée",
-    "promo_failed": "Code invalide ou service indisponible"
+    "promo_failed": "Code invalide ou service indisponible",
+    "donate": "Faire un don",
+    "support_on_kofi": "Soutenir sur Ko-fi",
+    "lbk_integration": "Intégration LBK Launcher",
+    "checking": "Vérification...",
+    "unavailable": "Indisponible"
   },
   "it": {
     "official": "Ufficiale",
@@ -328,7 +383,12 @@ var SLB_TEXT = {
     "promo_code": "Codice promozionale",
     "promo_activate": "Attiva",
     "promo_success": "Lingua trofeo sbloccata",
-    "promo_failed": "Codice non valido o servizio non disponibile"
+    "promo_failed": "Codice non valido o servizio non disponibile",
+    "donate": "Dona",
+    "support_on_kofi": "Supporta su Ko-fi",
+    "lbk_integration": "Integrazione LBK Launcher",
+    "checking": "Controllo...",
+    "unavailable": "Non disponibile"
   },
   "ja": {
     "official": "公式",
@@ -353,7 +413,12 @@ var SLB_TEXT = {
     "promo_code": "プロモーションコード",
     "promo_activate": "有効化",
     "promo_success": "トロフィー言語を解除しました",
-    "promo_failed": "コードが無効か、サービスを利用できません"
+    "promo_failed": "コードが無効か、サービスを利用できません",
+    "donate": "寄付",
+    "support_on_kofi": "Ko-fi で支援する",
+    "lbk_integration": "LBK Launcher 連携",
+    "checking": "確認中...",
+    "unavailable": "利用不可"
   },
   "ko": {
     "official": "공식",
@@ -378,7 +443,12 @@ var SLB_TEXT = {
     "promo_code": "프로모션 코드",
     "promo_activate": "활성화",
     "promo_success": "트로피 언어가 잠금 해제되었습니다",
-    "promo_failed": "코드가 올바르지 않거나 서비스를 사용할 수 없습니다"
+    "promo_failed": "코드가 올바르지 않거나 서비스를 사용할 수 없습니다",
+    "donate": "후원하기",
+    "support_on_kofi": "Ko-fi에서 후원하기",
+    "lbk_integration": "LBK Launcher 연동",
+    "checking": "확인 중...",
+    "unavailable": "사용 불가"
   },
   "zh-CN": {
     "official": "官方",
@@ -403,7 +473,12 @@ var SLB_TEXT = {
     "promo_code": "促销代码",
     "promo_activate": "激活",
     "promo_success": "已解锁战利品语言",
-    "promo_failed": "代码无效或服务不可用"
+    "promo_failed": "代码无效或服务不可用",
+    "donate": "捐赠",
+    "support_on_kofi": "在 Ko-fi 上支持",
+    "lbk_integration": "LBK Launcher 集成",
+    "checking": "检查中...",
+    "unavailable": "不可用"
   },
   "zh-TW": {
     "official": "官方",
@@ -428,7 +503,12 @@ var SLB_TEXT = {
     "promo_code": "促銷代碼",
     "promo_activate": "啟用",
     "promo_success": "已解鎖戰利品語言",
-    "promo_failed": "代碼無效或服務無法使用"
+    "promo_failed": "代碼無效或服務無法使用",
+    "donate": "贊助",
+    "support_on_kofi": "在 Ko-fi 支持",
+    "lbk_integration": "LBK Launcher 整合",
+    "checking": "檢查中...",
+    "unavailable": "無法使用"
   },
   "nl": {
     "official": "Officieel",
@@ -453,7 +533,12 @@ var SLB_TEXT = {
     "promo_code": "Promotiecode",
     "promo_activate": "Activeren",
     "promo_success": "Trofeetaal ontgrendeld",
-    "promo_failed": "Ongeldige code of dienst niet beschikbaar"
+    "promo_failed": "Ongeldige code of dienst niet beschikbaar",
+    "donate": "Doneren",
+    "support_on_kofi": "Steun op Ko-fi",
+    "lbk_integration": "LBK Launcher-integratie",
+    "checking": "Controleren...",
+    "unavailable": "Niet beschikbaar"
   },
   "sv": {
     "official": "Officiell",
@@ -478,7 +563,12 @@ var SLB_TEXT = {
     "promo_code": "Kampanjkod",
     "promo_activate": "Aktivera",
     "promo_success": "Troféspråk upplåst",
-    "promo_failed": "Ogiltig kod eller tjänsten är inte tillgänglig"
+    "promo_failed": "Ogiltig kod eller tjänsten är inte tillgänglig",
+    "donate": "Donera",
+    "support_on_kofi": "Stöd på Ko-fi",
+    "lbk_integration": "LBK Launcher-integration",
+    "checking": "Kontrollerar...",
+    "unavailable": "Ej tillgänglig"
   },
   "da": {
     "official": "Officiel",
@@ -503,7 +593,12 @@ var SLB_TEXT = {
     "promo_code": "Kampagnekode",
     "promo_activate": "Aktivér",
     "promo_success": "Trofæsprog låst op",
-    "promo_failed": "Ugyldig kode, eller tjenesten er utilgængelig"
+    "promo_failed": "Ugyldig kode, eller tjenesten er utilgængelig",
+    "donate": "Doner",
+    "support_on_kofi": "Støt på Ko-fi",
+    "lbk_integration": "LBK Launcher-integration",
+    "checking": "Tjekker...",
+    "unavailable": "Utilgængelig"
   },
   "fi": {
     "official": "Virallinen",
@@ -528,7 +623,12 @@ var SLB_TEXT = {
     "promo_code": "Kampanjakoodi",
     "promo_activate": "Aktivoi",
     "promo_success": "Palkintokieli avattu",
-    "promo_failed": "Virheellinen koodi tai palvelu ei ole käytettävissä"
+    "promo_failed": "Virheellinen koodi tai palvelu ei ole käytettävissä",
+    "donate": "Lahjoita",
+    "support_on_kofi": "Tue Ko-fi-palvelussa",
+    "lbk_integration": "LBK Launcher -integraatio",
+    "checking": "Tarkistetaan...",
+    "unavailable": "Ei saatavilla"
   },
   "no": {
     "official": "Offisiell",
@@ -553,7 +653,12 @@ var SLB_TEXT = {
     "promo_code": "Kampanjekode",
     "promo_activate": "Aktiver",
     "promo_success": "Troféspråk låst opp",
-    "promo_failed": "Ugyldig kode eller tjenesten er utilgjengelig"
+    "promo_failed": "Ugyldig kode eller tjenesten er utilgjengelig",
+    "donate": "Doner",
+    "support_on_kofi": "Støtt på Ko-fi",
+    "lbk_integration": "LBK Launcher-integrasjon",
+    "checking": "Sjekker...",
+    "unavailable": "Utilgjengelig"
   },
   "hu": {
     "official": "Hivatalos",
@@ -578,7 +683,12 @@ var SLB_TEXT = {
     "promo_code": "Promóciós kód",
     "promo_activate": "Aktiválás",
     "promo_success": "Trófeanyelv feloldva",
-    "promo_failed": "Érvénytelen kód vagy a szolgáltatás nem érhető el"
+    "promo_failed": "Érvénytelen kód vagy a szolgáltatás nem érhető el",
+    "donate": "Támogatás",
+    "support_on_kofi": "Támogatás a Ko-fi oldalon",
+    "lbk_integration": "LBK Launcher integráció",
+    "checking": "Ellenőrzés...",
+    "unavailable": "Nem elérhető"
   },
   "ro": {
     "official": "Oficială",
@@ -603,7 +713,12 @@ var SLB_TEXT = {
     "promo_code": "Cod promoțional",
     "promo_activate": "Activează",
     "promo_success": "Limba trofeu a fost deblocată",
-    "promo_failed": "Cod invalid sau serviciul nu este disponibil"
+    "promo_failed": "Cod invalid sau serviciul nu este disponibil",
+    "donate": "Donează",
+    "support_on_kofi": "Susține pe Ko-fi",
+    "lbk_integration": "Integrare LBK Launcher",
+    "checking": "Se verifică...",
+    "unavailable": "Indisponibil"
   },
   "bg": {
     "official": "Официална",
@@ -628,7 +743,12 @@ var SLB_TEXT = {
     "promo_code": "Промоционален код",
     "promo_activate": "Активирай",
     "promo_success": "Трофейният език е отключен",
-    "promo_failed": "Невалиден код или услугата не е достъпна"
+    "promo_failed": "Невалиден код или услугата не е достъпна",
+    "donate": "Дарение",
+    "support_on_kofi": "Подкрепи в Ko-fi",
+    "lbk_integration": "Интеграция с LBK Launcher",
+    "checking": "Проверка...",
+    "unavailable": "Недостъпно"
   },
   "el": {
     "official": "Επίσημη",
@@ -653,7 +773,12 @@ var SLB_TEXT = {
     "promo_code": "Κωδικός προσφοράς",
     "promo_activate": "Ενεργοποίηση",
     "promo_success": "Η γλώσσα τροπαίου ξεκλειδώθηκε",
-    "promo_failed": "Μη έγκυρος κωδικός ή μη διαθέσιμη υπηρεσία"
+    "promo_failed": "Μη έγκυρος κωδικός ή μη διαθέσιμη υπηρεσία",
+    "donate": "Δωρεά",
+    "support_on_kofi": "Υποστήριξη στο Ko-fi",
+    "lbk_integration": "Ενσωμάτωση LBK Launcher",
+    "checking": "Έλεγχος...",
+    "unavailable": "Μη διαθέσιμο"
   },
   "ar": {
     "official": "رسمي",
@@ -678,7 +803,12 @@ var SLB_TEXT = {
     "promo_code": "رمز ترويجي",
     "promo_activate": "تفعيل",
     "promo_success": "تم فتح لغة الغنيمة",
-    "promo_failed": "الرمز غير صالح أو الخدمة غير متاحة"
+    "promo_failed": "الرمز غير صالح أو الخدمة غير متاحة",
+    "donate": "تبرع",
+    "support_on_kofi": "الدعم على Ko-fi",
+    "lbk_integration": "تكامل LBK Launcher",
+    "checking": "جارٍ التحقق...",
+    "unavailable": "غير متاح"
   },
   "th": {
     "official": "ทางการ",
@@ -703,7 +833,12 @@ var SLB_TEXT = {
     "promo_code": "รหัสโปรโมชั่น",
     "promo_activate": "เปิดใช้งาน",
     "promo_success": "ปลดล็อกภาษาถ้วยรางวัลแล้ว",
-    "promo_failed": "รหัสไม่ถูกต้องหรือบริการไม่พร้อมใช้งาน"
+    "promo_failed": "รหัสไม่ถูกต้องหรือบริการไม่พร้อมใช้งาน",
+    "donate": "บริจาค",
+    "support_on_kofi": "สนับสนุนบน Ko-fi",
+    "lbk_integration": "การเชื่อมต่อ LBK Launcher",
+    "checking": "กำลังตรวจสอบ...",
+    "unavailable": "ไม่พร้อมใช้งาน"
   },
   "vi": {
     "official": "Chính thức",
@@ -728,7 +863,12 @@ var SLB_TEXT = {
     "promo_code": "Mã khuyến mãi",
     "promo_activate": "Kích hoạt",
     "promo_success": "Đã mở khóa ngôn ngữ chiến lợi phẩm",
-    "promo_failed": "Mã không hợp lệ hoặc dịch vụ không khả dụng"
+    "promo_failed": "Mã không hợp lệ hoặc dịch vụ không khả dụng",
+    "donate": "Ủng hộ",
+    "support_on_kofi": "Ủng hộ trên Ko-fi",
+    "lbk_integration": "Tích hợp LBK Launcher",
+    "checking": "Đang kiểm tra...",
+    "unavailable": "Không khả dụng"
   },
   "id": {
     "official": "Resmi",
@@ -753,10 +893,12 @@ var SLB_TEXT = {
     "promo_code": "Kode promosi",
     "promo_activate": "Aktifkan",
     "promo_success": "Bahasa trofi terbuka",
-    "promo_failed": "Kode tidak valid atau layanan tidak tersedia"
+    "promo_failed": "Kode tidak valid atau layanan tidak tersedia",
+    "donate": "Donasi",
+    "support_on_kofi": "Dukung di Ko-fi",
+    "lbk_integration": "Integrasi LBK Launcher",
+    "checking": "Memeriksa...",
+    "unavailable": "Tidak tersedia"
   }
 };
-Object.assign(SLB_TEXT.en, { checking: 'Checking localization...', unavailable: 'Localization data unavailable' });
-Object.assign(SLB_TEXT.uk, { checking: 'Перевірка локалізації...', unavailable: 'Дані про локалізацію недоступні' });
-Object.assign(SLB_TEXT.ru, { checking: 'Проверка локализации...', unavailable: 'Данные о локализации недоступны' });
 function slbText(lang, key) { return SLB_TEXT[lang]?.[key] || SLB_TEXT.en[key] || key; }

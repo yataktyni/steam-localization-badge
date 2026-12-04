@@ -1,6 +1,6 @@
 # Privacy Policy: Steam Localization Badge
 
-Last updated: 2 December 2026
+Last updated: 4 December 2026
 
 Steam Localization Badge is developed by Yataktyni. It displays language support and available community translations for games on supported Steam pages. Contact: [@yataktyni on X](https://x.com/yataktyni).
 
@@ -19,13 +19,13 @@ These services receive the network information needed to handle requests, such a
 
 ## Optional LBK integration
 
-On Windows, you may separately install a local helper to connect the extension to LBK Launcher. The helper checks the local launcher registration and reads the local LBK catalog to find translations for a game. On your request, it opens a selected translation in LBK Launcher. The helper does not upload the LBK database. Communication between the extension and helper uses Chrome native messaging.
+On Windows, macOS, or Linux, you may separately install an optional local helper to connect the extension to LBK Launcher (needed only outside Millennium). The helper checks the local launcher registration and reads the local LBK catalog and Steam Workshop `appworkshop_*.acf` files to find translations for a game. On your request, it opens a selected translation in LBK Launcher. The helper does not upload the LBK database. Communication between the extension and helper uses browser native messaging.
 
 ## Retention and controls
 
 Browser settings and the activation claim remain in extension storage until changed or removed by the browser or user. In-memory caches are temporary. Single-use redemption records are stored by the promotion service until they are removed; the checked-in service does not define an automatic expiration period. Infrastructure providers may retain operational or security logs under their own settings and policies. Contact the developer about a deletion request or questions about retention.
 
-You can disable supported community sources in settings, avoid redeeming a promo code, or uninstall the extension. Removing the extension does not automatically uninstall the separately installed LBK helper; removal instructions are in the [README](https://github.com/yataktyni/steam-localization-badge#-set-up-lbk-on-windows).
+You can disable supported community sources in settings, avoid redeeming a promo code, or uninstall the extension. Removing the extension does not automatically uninstall the separately installed LBK helper; removal instructions are in the [README](https://github.com/yataktyni/steam-localization-badge#-optional-local-lbk-bridge-windows-macos-linux).
 
 The extension may link to other sites, including Kuli, LBK Launcher, donation services and X. Those services have their own privacy practices. Steam Localization Badge is not affiliated with or endorsed by these services or by Valve.
 
