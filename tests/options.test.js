@@ -59,16 +59,34 @@ test('promo activation falls back when extension host does not answer', async ()
   assert.equal(controls.promoSubmit.disabled, false);
 });
 
-test('every settings copy key has English and trophy-language translations', () => {
+test('every settings copy and message key is translated across all 30 languages', () => {
   const html = fs.readFileSync('options.html', 'utf8');
   const source = fs.readFileSync('options.js', 'utf8');
-  const englishMatch = source.match(/const englishCopy = \{([\s\S]*?)\n\};/);
-  const trophyMatch = source.match(/const trophyCopy = \{([\s\S]*?)\n\};/);
-  const context = {};
-  vm.runInNewContext(`english = {${englishMatch[1]}}; trophy = {${trophyMatch[1]}};`, context);
-  for (const [, key] of html.matchAll(/data-copy="([^"]+)"/g)) {
-    assert.equal(typeof context.english[key], 'string', `englishCopy.${key}`);
-    assert.equal(typeof context.trophy[key], 'string', `trophyCopy.${key}`);
+  const langCtx = {};
+  vm.runInNewContext(fs.readFileSync('languages.js', 'utf8') + '\n' + fs.readFileSync('translations.js', 'utf8'), langCtx);
+  const allLangs = Object.keys(langCtx.SLB_LANGUAGES);
+  assert.equal(allLangs.length, 30);
+
+  const copyMatch = source.match(/const copyByLang = \{([\s\S]*?)\n\};/);
+  const msgMatch = source.match(/const messages = \{([\s\S]*?)\n\};/);
+  assert.ok(copyMatch && msgMatch);
+  const ctx = {};
+  vm.runInNewContext(`copyByLang = {${copyMatch[1]}}; messages = {${msgMatch[1]}};`, ctx);
+
+  const copyKeys = new Set([...html.matchAll(/data-copy="([^"]+)"/g)].map(m => m[1]));
+  const msgKeys = Object.keys(ctx.messages.en);
+  for (const lang of allLangs) {
+    assert.ok(ctx.copyByLang[lang], `Missing copyByLang.${lang}`);
+    for (const key of copyKeys) {
+      assert.equal(typeof ctx.copyByLang[lang][key], 'string', `Missing copyByLang.${lang}.${key}`);
+      assert.ok(ctx.copyByLang[lang][key].trim().length > 0, `Empty copyByLang.${lang}.${key}`);
+      assert.equal(ctx.copyByLang[lang][key].includes('\u2014'), false, `Em-dash in copyByLang.${lang}.${key}`);
+    }
+    assert.ok(ctx.messages[lang], `Missing messages.${lang}`);
+    for (const key of msgKeys) {
+      assert.equal(typeof ctx.messages[lang][key], 'string', `Missing messages.${lang}.${key}`);
+      assert.ok(ctx.messages[lang][key].trim().length > 0, `Empty messages.${lang}.${key}`);
+    }
   }
 });
 
@@ -244,4 +262,52 @@ test('options tabs hide inactive grid/stack panels via CSS and toggle aria-selec
   assert.equal(controls.panelInfo.hidden, false);
   assert.equal(tabs[2].attrs['aria-selected'], 'true');
   assert.equal(tabs[2].focused, true);
+});
+
+test('switching language updates header copy, tabs, hero flag, and custom language picker', async () => {
+  const controls = Object.fromEntries(['showPages','showTiles','enableKuli','showLbk','tilePosition','badgeType','targetLanguage'].map(id => [id, {
+    type: id.startsWith('show') || id === 'enableKuli' ? 'checkbox' : 'select-one', addEventListener(_, fn) { this.change = fn; }, appendChild() {},
+  }]));
+  for (const id of ['status','version','extensionId','promoStatus','bridgeStatus','checkBridge','copySetup','copyStatus','promoForm','promoCode','promoSubmit','promoLocked','promoActivated','ukrainianSources','communityResources','communityLinks','heroFlag','langPicker','langPickerBtn','langPickerIcon','langPickerText','langPickerMenu']) {
+    controls[id] = {
+      hidden: id === 'langPickerMenu',
+      children: [],
+      addEventListener(_, fn) { this.change = fn; },
+      appendChild(node) { this.children.push(node); },
+      setAttribute() {},
+      contains() { return false; },
+    };
+  }
+  const copyNodes = [
+    { dataset: { copy: 'heroIntro' }, textContent: '' },
+    { dataset: { copy: 'tabDisplay' }, textContent: '' },
+    { dataset: { copy: 'tabSteam' }, textContent: '' },
+    { dataset: { copy: 'tabInfo' }, textContent: '' },
+  ];
+  vm.runInNewContext(fs.readFileSync('languages.js', 'utf8') + '\n' + fs.readFileSync('translations.js', 'utf8') + '\n' + fs.readFileSync('options.js', 'utf8'), {
+    document: {
+      getElementById: id => controls[id],
+      createElement: tag => ({ tag, dataset: {}, children: [], setAttribute() {}, addEventListener() {}, appendChild(c) { this.children.push(c); this.lastChild = c; } }),
+      querySelectorAll: sel => sel === '[data-copy]' ? copyNodes : [],
+      addEventListener() {},
+      documentElement: {},
+    },
+    navigator: { language: 'uk' },
+    chrome: {
+      runtime: { id: 'a'.repeat(32), getManifest: () => ({ version: '0.3.2' }), sendMessage: async () => ({ error: true }) },
+      storage: { local: { get: async defaults => defaults, set: async () => {} } },
+    },
+  });
+  await new Promise(resolve => setImmediate(resolve));
+  assert.equal(controls.heroFlag.src, 'flags/ua.svg');
+  assert.match(copyNodes[1].textContent, /Відображення/);
+
+  controls.targetLanguage.value = 'pl';
+  await controls.targetLanguage.change();
+  assert.equal(controls.heroFlag.src, 'flags/pl.svg');
+  assert.equal(controls.langPickerText.textContent, 'Polski');
+  assert.equal(copyNodes[0].textContent, 'Odznaki lokalizacji dla Steam Store i Steam Community.');
+  assert.equal(copyNodes[1].textContent, 'Wyświetlanie');
+  assert.equal(copyNodes[2].textContent, 'Klient Steam i LBK');
+  assert.equal(copyNodes[3].textContent, 'Informacje i wsparcie');
 });

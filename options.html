@@ -13,7 +13,10 @@
   <main class="layout">
     <header class="hero">
       <div>
-        <h1 data-copy="heroTitle">Steam Localization Badge</h1>
+        <div class="hero-title-row">
+          <img id="heroFlag" class="flag-icon hero-flag" src="flags/ua.svg" alt="" width="24" height="16">
+          <h1 data-copy="heroTitle">Steam Localization Badge</h1>
+        </div>
         <p data-copy="heroIntro">Бейджі локалізації для Steam Store та Steam Community.</p>
       </div>
       <span class="version" id="version"></span>
@@ -29,8 +32,18 @@
       <div class="stack">
         <section class="card" aria-labelledby="display-heading">
           <h2 id="display-heading" data-copy="display">Відображення</h2>
-          <label class="field" for="targetLanguage"><span data-i18n="target_language">Мова локалізації</span></label>
-          <select id="targetLanguage"></select>
+          <label class="field" for="langPickerBtn" id="targetLanguageLabel"><span data-i18n="target_language">Мова локалізації</span></label>
+          <div class="lang-picker" id="langPicker">
+            <button type="button" class="lang-picker-btn" id="langPickerBtn" aria-haspopup="listbox" aria-expanded="false" aria-labelledby="targetLanguageLabel langPickerText">
+              <span class="lang-picker-value">
+                <span class="lang-picker-icon" id="langPickerIcon" aria-hidden="true"></span>
+                <span id="langPickerText">Авто (мова Steam)</span>
+              </span>
+              <svg class="lang-picker-chevron" viewBox="0 0 16 16" width="16" height="16" aria-hidden="true"><path fill="currentColor" d="M4.22 6.22a.75.75 0 0 1 1.06 0L8 8.94l2.72-2.72a.75.75 0 1 1 1.06 1.06l-3.25 3.25a.75.75 0 0 1-1.06 0L4.22 7.28a.75.75 0 0 1 0-1.06Z"/></svg>
+            </button>
+            <ul class="lang-picker-menu" id="langPickerMenu" role="listbox" aria-labelledby="targetLanguageLabel" hidden></ul>
+          </div>
+          <select id="targetLanguage" hidden></select>
           <label class="toggle"><span><strong data-i18n="show_on_store">Сторінки ігор</strong><small data-copy="pagesHelp">Статус біля назви гри</small></span><input type="checkbox" id="showPages"></label>
           <label class="toggle"><span><strong data-i18n="show_on_thumbnails">Картки ігор</strong><small data-copy="tilesHelp">Бейджі на видимих обкладинках</small></span><input type="checkbox" id="showTiles"></label>
           <label class="field" for="tilePosition"><span data-i18n="badge_position">Положення на картках</span></label>
