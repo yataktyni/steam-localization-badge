@@ -20,10 +20,54 @@
     return id;
   }
 
+  function isIgnoredImg(img) {
+    if (img.getAttribute?.('role') === 'presentation') return true;
+    if (img.classList?.contains('curator_capsule_avatar')) return true;
+    if (img.closest?.('.avatar, .curator_capsule_link, .main_reason_topseller')) return true;
+    const src = img.getAttribute?.('src') || '';
+    return /blank\.gif|rank_icon|\/avatars\//i.test(src);
+  }
+  function getCoverImage(root) {
+    if (!root) return null;
+    const explicit = root.querySelector?.('.match_img img, .search_capsule img, img.tab_row_capsule, img.sale_capsule_image');
+    if (explicit && !isIgnoredImg(explicit)) return explicit;
+    const all = root.querySelectorAll?.('img');
+    if (!all) {
+      const single = root.querySelector?.('img');
+      return single && !isIgnoredImg(single) ? single : null;
+    }
+    let best = null;
+    let bestArea = -1;
+    for (const img of all) {
+      if (isIgnoredImg(img)) continue;
+      const r = img.getBoundingClientRect?.();
+      const area = r ? r.width * r.height : 0;
+      if (!best || area > bestArea) {
+        best = img;
+        bestArea = area;
+      }
+    }
+    return best;
+  }
   function getBadgeTarget(tile) {
     if (tile.matches?.('a.match')) return tile.querySelector('.match_img') || tile;
     if (tile.matches?.('a.search_result_row')) return tile.querySelector('.search_capsule') || tile;
+    const capsule = tile.querySelector?.('.tab_item_header.capsule_image_ctn, .tab_item_header .capsule_image_ctn, .capsule_image_ctn');
+    if (capsule) return capsule;
+    const cover = getCoverImage(tile);
+    if (cover?.parentElement && cover.parentElement !== tile && tile.contains(cover.parentElement)) {
+      return cover.parentElement;
+    }
     return tile;
+  }
+  function ensureTargetRelative(el) {
+    if (!el?.style || !el?.dataset) return;
+    if (el.style.position !== 'relative' && getComputedStyle(el).position === 'static') {
+      if (el.dataset.localizationOriginalPosition === undefined) {
+        el.dataset.localizationOriginalPosition = el.style.position;
+      }
+      el.style.position = 'relative';
+    }
   }
   function apply(tile, id) {
     if (!tile.isConnected || attached.get(tile) !== id) return;
@@ -32,11 +76,50 @@
     tile.querySelector?.('.steam-localization-tile')?.remove();
     const status = results.has(id) ? results.get(id) : pending.has(id) ? 'pending' : null;
     if (!status) return;
+    const coverImg = getCoverImage(target) || getCoverImage(tile);
+    const targetRect = target.getBoundingClientRect?.();
+    const imgRect = coverImg?.getBoundingClientRect?.();
+    const hasBgCapsule = target.hasAttribute?.('data-background-image2x-url') || target.hasAttribute?.('data-background-image-url');
+    if (!hasBgCapsule && coverImg && imgRect && imgRect.width > 0 && (imgRect.width < 32 || imgRect.height < 16)) {
+      if (!coverImg.dataset.localizationLoadHooked) {
+        coverImg.dataset.localizationLoadHooked = '1';
+        coverImg.addEventListener?.('load', () => {
+          delete coverImg.dataset.localizationLoadHooked;
+          apply(tile, id);
+        }, { once: true });
+      }
+      return;
+    }
+    ensureTargetRelative(target);
+    const pos = location.hostname === 'store.steampowered.com' ? 'bottom-right' : settings.tilePosition;
     const badge = document.createElement('span');
     badge.className = 'steam-localization-tile';
-    badge.dataset.position = location.hostname === 'store.steampowered.com' ? 'top-right' : settings.tilePosition;
+    badge.dataset.position = pos;
     badge.dataset.flag = language.flag;
     badge.dataset.status = status;
+    if (coverImg && targetRect && targetRect.width >= 32 && targetRect.height >= 20 && imgRect && imgRect.width >= 32 && imgRect.height >= 20) {
+      const topInset = Math.max(0, Math.round(imgRect.top - targetRect.top));
+      const rightInset = Math.max(0, Math.round(targetRect.right - imgRect.right));
+      const bottomInset = Math.max(0, Math.round(targetRect.bottom - imgRect.bottom));
+      const leftInset = Math.max(0, Math.round(imgRect.left - targetRect.left));
+      if (topInset + bottomInset < targetRect.height - 16 && leftInset + rightInset < targetRect.width - 24) {
+        const isCompact = target.matches?.('.match_img, .search_capsule, .tab_item_header') || imgRect.height < 76;
+        const edge = isCompact ? 3 : 6;
+        if (pos.startsWith('bottom-')) {
+          if (bottomInset > 0 || isCompact) badge.style.bottom = `${edge + bottomInset}px`;
+        } else if (topInset > 0 || isCompact) {
+          badge.style.top = `${edge + topInset}px`;
+        }
+        if (pos.endsWith('-left')) {
+          if (leftInset > 0 || isCompact) badge.style.left = `${edge + leftInset}px`;
+        } else if (rightInset > 0 || isCompact) {
+          badge.style.right = `${edge + rightInset}px`;
+        }
+        if (isCompact && !target.matches?.('.match_img, .search_capsule')) {
+          badge.style.padding = '2px 4px';
+        }
+      }
+    }
     badge.title = status === 'pending' ? slbText(languageCode, 'checking') : status === 'lbk' ? 'Український переклад у LBK Launcher' : status === 'community' ? (languageCode === 'ru' ? 'Перевод сообщества' : 'Український переклад спільноти на Kuli') : `${slbText(languageCode, 'official')}: ${language.name}`;
     badge.setAttribute('aria-label', badge.title);
     target.appendChild(badge);
@@ -123,11 +206,14 @@
   function restore(tile) {
     visible.unobserve(tile);
     visibleCards.delete(tile);
-    getBadgeTarget(tile).querySelector?.(':scope > .steam-localization-tile')?.remove();
+    const target = getBadgeTarget(tile);
+    target.querySelector?.(':scope > .steam-localization-tile')?.remove();
     tile.querySelector?.('.steam-localization-tile')?.remove();
-    if (tile.dataset.localizationOriginalPosition !== undefined) {
-      tile.style.position = tile.dataset.localizationOriginalPosition;
-      delete tile.dataset.localizationOriginalPosition;
+    for (const el of [tile, target]) {
+      if (el?.dataset?.localizationOriginalPosition !== undefined) {
+        el.style.position = el.dataset.localizationOriginalPosition;
+        delete el.dataset.localizationOriginalPosition;
+      }
     }
     attached.delete(tile);
   }
@@ -147,16 +233,22 @@
     } catch { return undefined; }
   }
   function scan() {
-    for (const [tile, id] of attached) if (!tile.isConnected || appId(tile) !== id) restore(tile);
+    for (const [tile, id] of attached) {
+      if (!tile.isConnected || appId(tile) !== id) restore(tile);
+      else if (visibleCards.has(tile) && !tile.querySelector?.('.steam-localization-tile')) apply(tile, id);
+    }
     document.querySelectorAll('a[href*="/app/"], a[data-ds-appid], a[href*="/stats/"], .gameListRow[id^="game_"]').forEach(tile => {
-      if (attached.has(tile) || !tile.querySelector('img, [data-background-image2x-url]')) return;
+      if (attached.has(tile)) return;
+      if (!getCoverImage(tile) && !tile.querySelector('[data-background-image2x-url]')) return;
       if (tile.closest('.gameListRow[id^="game_"]') && !tile.matches('.gameListRow')) return;
       const id = appId(tile);
       if (!id) return;
       const rect = tile.getBoundingClientRect();
       if ((rect.width > 0 && rect.width < 70) || (rect.height > 0 && rect.height < 28)) return;
       if (getComputedStyle(tile).position === 'static') {
-        tile.dataset.localizationOriginalPosition = tile.style.position;
+        if (tile.dataset.localizationOriginalPosition === undefined) {
+          tile.dataset.localizationOriginalPosition = tile.style.position;
+        }
         tile.style.position = 'relative';
       }
       attached.set(tile, id);
@@ -170,6 +262,6 @@
       scanTimer = setTimeout(scan, 120);
     }
   });
-  observer.observe(document.body, { childList: true, subtree: true, attributes: true, attributeFilter: ['href', 'style', 'class', 'data-ds-appid'] });
+  observer.observe(document.body, { childList: true, subtree: true, attributes: true, attributeFilter: ['href', 'src', 'style', 'class', 'data-ds-appid'] });
   scan();
 })();

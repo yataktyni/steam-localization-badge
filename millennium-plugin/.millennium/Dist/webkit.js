@@ -333,9 +333,46 @@ let PluginEntryPointMain = function () {
     let pausedUntil = 0;
     let queueTimer = null;
 
+    function isIgnoredImg(img) {
+      if (img.getAttribute?.("role") === "presentation") return true;
+      if (img.classList?.contains("curator_capsule_avatar")) return true;
+      if (img.closest?.(".avatar, .curator_capsule_link, .main_reason_topseller")) return true;
+      const src = img.getAttribute?.("src") || "";
+      return /blank\.gif|rank_icon|\/avatars\//i.test(src);
+    }
+
+    function getCoverImage(root) {
+      if (!root) return null;
+      const explicit = root.querySelector?.(".match_img img, .search_capsule img, img.tab_row_capsule, img.sale_capsule_image");
+      if (explicit && !isIgnoredImg(explicit)) return explicit;
+      const all = root.querySelectorAll?.("img");
+      if (!all) {
+        const single = root.querySelector?.("img");
+        return single && !isIgnoredImg(single) ? single : null;
+      }
+      let best = null;
+      let bestArea = -1;
+      for (const img of all) {
+        if (isIgnoredImg(img)) continue;
+        const r = img.getBoundingClientRect?.();
+        const area = r ? r.width * r.height : 0;
+        if (!best || area > bestArea) {
+          best = img;
+          bestArea = area;
+        }
+      }
+      return best;
+    }
+
     function getBadgeTarget(tile) {
       if (tile.matches?.("a.match")) return tile.querySelector(".match_img") || tile;
       if (tile.matches?.("a.search_result_row")) return tile.querySelector(".search_capsule") || tile;
+      const capsule = tile.querySelector?.(".tab_item_header.capsule_image_ctn, .tab_item_header .capsule_image_ctn, .capsule_image_ctn");
+      if (capsule) return capsule;
+      const cover = getCoverImage(tile);
+      if (cover?.parentElement && cover.parentElement !== tile && tile.contains(cover.parentElement)) {
+        return cover.parentElement;
+      }
       return tile;
     }
 
@@ -346,11 +383,36 @@ let PluginEntryPointMain = function () {
       target.querySelector?.(`:scope > .${TILE_BADGE_CLASS}`)?.remove();
       tile.querySelector?.(`:scope > .${TILE_BADGE_CLASS}`)?.remove();
       if (!res) return;
+      const coverImg = getCoverImage(target) || getCoverImage(tile);
+      const targetRect = target.getBoundingClientRect?.();
+      const imgRect = coverImg?.getBoundingClientRect?.();
+      const hasBgCapsule = target.hasAttribute?.("data-background-image2x-url") || target.hasAttribute?.("data-background-image-url");
+      if (!hasBgCapsule && coverImg && imgRect && imgRect.width > 0 && (imgRect.width < 32 || imgRect.height < 16)) {
+        if (!coverImg.dataset.localizationLoadHooked) {
+          coverImg.dataset.localizationLoadHooked = "1";
+          coverImg.addEventListener?.("load", () => {
+            delete coverImg.dataset.localizationLoadHooked;
+            renderTile(tile, id);
+          }, { once: true });
+        }
+        return;
+      }
+      let insetRight = 0;
+      let insetBottom = 0;
+      if (coverImg && targetRect && targetRect.width >= 32 && targetRect.height >= 20 && imgRect && imgRect.width >= 32 && imgRect.height >= 20) {
+        const right = Math.max(0, Math.round(targetRect.right - imgRect.right));
+        const bottom = Math.max(0, Math.round(targetRect.bottom - imgRect.bottom));
+        if (bottom < targetRect.height - 16 && right < targetRect.width - 24) {
+          insetRight = right;
+          insetBottom = bottom;
+        }
+      }
       if (getComputedStyle(target).position === "static") target.style.position = "relative";
-      const isCompact = target !== tile;
+      const isCompact = (target.matches?.(".match_img, .search_capsule, .tab_item_header") ?? false) || (!!imgRect && imgRect.height > 0 && imgRect.height < 76);
+      const edge = isCompact ? 3 : 6;
       const badge = document.createElement("span");
       badge.className = TILE_BADGE_CLASS;
-      badge.style.cssText = `position:absolute;top:${isCompact ? 3 : 6}px;right:${isCompact ? 3 : 6}px;z-index:8;display:inline-flex;align-items:center;gap:4px;padding:${isCompact ? "1px 4px" : "2px 6px"};border-radius:6px !important;background:${res.bg};color:${res.fg};font-family:'Motiva Sans',sans-serif;font-size:${isCompact ? 10 : 11}px;font-weight:700;line-height:1.1;pointer-events:none;box-shadow:0 2px 6px rgba(0,0,0,0.45);`;
+      badge.style.cssText = `position:absolute;bottom:${edge + insetBottom}px;right:${edge + insetRight}px;z-index:8;display:inline-flex;align-items:center;gap:4px;padding:${isCompact ? "1px 4px" : "2px 6px"};border-radius:6px !important;background:${res.bg};color:${res.fg};font-family:'Motiva Sans',sans-serif;font-size:${isCompact ? 10 : 11}px;font-weight:700;line-height:1.1;pointer-events:none;box-shadow:0 2px 6px rgba(0,0,0,0.45);`;
       appendFlagImg(badge, targetLang.flagAsset, isCompact ? 13 : 15, isCompact ? 9 : 11);
       if (res.suffix) {
         const s = document.createElement("span");
@@ -461,9 +523,11 @@ let PluginEntryPointMain = function () {
       document.querySelectorAll(".steam-localization-badge, .steam-localization-lbk-link, .steam-localization-lbk-select, .steam-localization-tile").forEach(el => el.remove());
       for (const [tile, id] of attached) {
         if (!tile.isConnected || extractAppId(tile) !== id) restore(tile);
+        else if (visibleCards.has(tile) && !tile.querySelector?.(`.${TILE_BADGE_CLASS}`)) renderTile(tile, id);
       }
       document.querySelectorAll('a[href*="/app/"], a[data-ds-appid], a[href*="/stats/"], .gameListRow[id^="game_"]').forEach(tile => {
-        if (attached.has(tile) || !tile.querySelector("img, [data-background-image2x-url]")) return;
+        if (attached.has(tile)) return;
+        if (!getCoverImage(tile) && !tile.querySelector("[data-background-image2x-url]")) return;
         if (tile.closest('.gameListRow[id^="game_"]') && !tile.matches(".gameListRow")) return;
         const id = extractAppId(tile);
         if (!id) return;
@@ -487,7 +551,7 @@ let PluginEntryPointMain = function () {
         childList: true,
         subtree: true,
         attributes: true,
-        attributeFilter: ["href", "style", "class", "data-ds-appid"],
+        attributeFilter: ["href", "src", "style", "class", "data-ds-appid"],
       });
       scan();
     }

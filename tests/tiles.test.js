@@ -283,6 +283,56 @@ test('Store tiles support data-ds-appid links, .search_capsule, and top-right pl
   await new Promise(resolve => setImmediate(resolve));
   observer([{ target: tile, isIntersecting: true }]);
   await new Promise(resolve => setImmediate(resolve));
-  assert.equal(capsule.badge.dataset.position, 'top-right');
+  assert.equal(capsule.badge.dataset.position, 'bottom-right');
   assert.equal(capsule.badge.dataset.status, 'official');
+});
+
+test('Store tiles align badges inside image wrappers with bottom gap offsets', async () => {
+  let observer;
+  const img = {
+    getAttribute: name => (name === 'src' ? 'https://shared.fastly.steamstatic.com/hero.jpg' : null),
+    closest: () => null,
+    getBoundingClientRect: () => ({ width: 244, height: 140, top: 0, left: 0, right: 244, bottom: 140 }),
+  };
+  const wrap = {
+    style: { position: 'relative' },
+    dataset: {},
+    hasAttribute: () => false,
+    querySelector: () => null,
+    querySelectorAll: selector => (selector === 'img' ? [img] : []),
+    getBoundingClientRect: () => ({ width: 244, height: 146, top: 0, left: 0, right: 244, bottom: 146 }),
+    appendChild(badge) { this.badge = badge; },
+  };
+  img.parentElement = wrap;
+  const tile = {
+    href: 'https://store.steampowered.com/app/490110/',
+    isConnected: true,
+    dataset: {},
+    style: { position: '' },
+    getAttribute: () => null,
+    closest: () => null,
+    matches: () => false,
+    contains: el => el === wrap,
+    querySelector: selector => (selector === '.match_img img, .search_capsule img, img.tab_row_capsule, img.sale_capsule_image' ? img : selector.startsWith('img') ? img : null),
+    querySelectorAll: selector => (selector === 'img' ? [img] : []),
+    getBoundingClientRect: () => ({ width: 244, height: 146, top: 0, left: 0, right: 244, bottom: 146 }),
+    appendChild() { throw new Error('Badge should attach to cover image wrapper'); },
+  };
+  vm.runInNewContext(source, {
+    URL, AbortSignal, Date, location: { href: 'https://store.steampowered.com/', hostname: 'store.steampowered.com' },
+    chrome: { storage: { local: { get: async defaults => defaults } }, runtime: { sendMessage: async message => {
+      if (message.type === 'steam-languages') return { official: true, name: 'Test' };
+      if (message.type === 'lbk-lookup') return { error: 'host_unavailable' };
+      return { result: null };
+    } } },
+    getComputedStyle: el => ({ position: el === wrap ? 'relative' : 'static' }), setTimeout, clearTimeout,
+    document: { body: {}, querySelectorAll: () => [tile], createElement: () => ({ style: {}, dataset: {}, setAttribute() {}, remove() {} }) },
+    IntersectionObserver: class { constructor(fn) { observer = fn; } observe() {} unobserve() {} },
+    MutationObserver: class { observe() {} },
+  });
+  await new Promise(resolve => setImmediate(resolve));
+  observer([{ target: tile, isIntersecting: true }]);
+  await new Promise(resolve => setImmediate(resolve));
+  assert.equal(wrap.badge.dataset.position, 'bottom-right');
+  assert.equal(wrap.badge.style.bottom, '12px');
 });
