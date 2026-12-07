@@ -86,7 +86,7 @@ let PluginEntryPointMain = function () {
     showOnCovers: true,
     badgeType: "full",
     pagePosition: "top-left",
-    coverPosition: "top-left",
+    coverPosition: "top-right",
     enableKuli: true,
     enableLbk: true,
     trophyUnlocked: false,
