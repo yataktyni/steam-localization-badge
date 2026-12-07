@@ -18,3 +18,16 @@ test('each language has an included flag asset', () => {
   const flags = evaluate('Object.values(SLB_LANGUAGES).map(x => x.flag)');
   for (const flag of flags) assert.ok(fs.existsSync(`flags/${flag}.svg`), flag);
 });
+
+test('covers https community portals for all non-Ukrainian, non-English languages without em-dashes', () => {
+  const codes = evaluate('Object.keys(SLB_LANGUAGES)');
+  const links = evaluate('SLB_COMMUNITY_LINKS');
+  for (const code of codes) {
+    if (code === 'uk' || code === 'en' || code === 'ru') continue;
+    assert.ok(Array.isArray(links[code]) && links[code].length > 0, `missing SLB_COMMUNITY_LINKS for ${code}`);
+    for (const [label, url] of links[code]) {
+      assert.match(url, /^https:\/\//);
+      assert.ok(!label.includes('\u2014'));
+    }
+  }
+});
