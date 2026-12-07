@@ -294,7 +294,7 @@ test('switching language updates header copy, tabs, hero flag, and custom langua
     },
     navigator: { language: 'uk' },
     chrome: {
-      runtime: { id: 'a'.repeat(32), getManifest: () => ({ version: '0.3.2' }), sendMessage: async () => ({ error: true }) },
+      runtime: { id: 'a'.repeat(32), getManifest: () => ({ version: '0.3.3' }), sendMessage: async () => ({ error: true }) },
       storage: { local: { get: async defaults => defaults, set: async () => {} } },
     },
   });
