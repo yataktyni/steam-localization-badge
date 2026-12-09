@@ -88,19 +88,120 @@ def _find_lbk_db(appdata):
     return next((candidate for candidate in candidates if candidate.is_file()), None)
 
 
+def _parse_vdf_installed_workshop_ids(text):
+    ids = set()
+    block_match = re.search(r'"WorkshopItemsInstalled"\s*\{(.*?)\n\s*\}', text, re.S)
+    if not block_match:
+        return ids
+    for item_match in re.finditer(r'(?:^|\n)\s*"(\d+)"\s*\{', block_match.group(1)):
+        ids.add(item_match.group(1))
+    return ids
+
+
+def _steam_root_candidates():
+    candidates = []
+    if sys.platform == 'win32':
+        import winreg
+        for root_hive, sub_key in (
+            (winreg.HKEY_CURRENT_USER, r'Software\Valve\Steam'),
+            (winreg.HKEY_LOCAL_MACHINE, r'SOFTWARE\WOW6432Node\Valve\Steam'),
+        ):
+            try:
+                with winreg.OpenKey(root_hive, sub_key) as key:
+                    val = str(winreg.QueryValueEx(key, 'SteamPath')[0] or '').strip()
+                    if val:
+                        candidates.append(Path(val))
+            except OSError:
+                pass
+        candidates.append(Path(os.environ.get('PROGRAMFILES(X86)', r'C:\Program Files (x86)')) / 'Steam')
+    elif sys.platform == 'darwin':
+        candidates.append(Path.home() / 'Library' / 'Application Support' / 'Steam')
+    else:
+        home = Path.home()
+        candidates.extend([
+            home / '.local' / 'share' / 'Steam',
+            home / '.steam' / 'steam',
+            home / '.var' / 'app' / 'com.valvesoftware.Steam' / '.local' / 'share' / 'Steam',
+        ])
+    return [c for c in candidates if c.is_dir()]
+
+
+def _read_installed_workshop_ids(app_id):
+    ids = set()
+    acf_name = f'appworkshop_{app_id}.acf'
+    for root in _steam_root_candidates():
+        lib_paths = [root]
+        vdf = root / 'steamapps' / 'libraryfolders.vdf'
+        if vdf.is_file():
+            try:
+                text = vdf.read_text(encoding='utf-8', errors='ignore')
+                for match in re.finditer(r'"path"\s*"([^"]+)"', text):
+                    p = Path(match.group(1).replace('\\\\', '\\'))
+                    if p.is_dir() and p not in lib_paths:
+                        lib_paths.append(p)
+            except OSError:
+                pass
+        for lib in lib_paths:
+            acf = lib / 'steamapps' / 'workshop' / acf_name
+            if acf.is_file():
+                try:
+                    ids.update(_parse_vdf_installed_workshop_ids(acf.read_text(encoding='utf-8', errors='ignore')))
+                except OSError:
+                    pass
+    return ids
+
+
+def _read_installed_cache_ids(db_path):
+    cache_dir = Path(db_path).parent / 'installation-cache'
+    installed = {}
+    if not cache_dir.is_dir():
+        return installed
+    for entry in cache_dir.iterdir():
+        if entry.suffix != '.json' or not entry.is_file():
+            continue
+        try:
+            data = json.loads(entry.read_text(encoding='utf-8'))
+            if not isinstance(data, dict):
+                continue
+            game_path = data.get('gamePath')
+            if isinstance(game_path, str) and game_path.strip() and not Path(game_path).is_dir():
+                continue
+            game_id = str(data.get('gameId') or entry.stem)
+            installed[game_id] = data
+        except (OSError, ValueError):
+            continue
+    return installed
+
+
 def lookup(app_id, appdata, installed):
     if not isinstance(app_id, str) or not re.fullmatch(r'[0-9]{1,12}', app_id):
         raise ValueError('Invalid app ID')
     path = _find_lbk_db(appdata)
     if not path:
-        return {'installed': installed, 'catalog': 'unavailable', 'translations': []}
+        return {'installed': installed, 'installed_any': False, 'has_update_any': False, 'catalog': 'unavailable', 'translations': []}
     try:
+        installed_map = _read_installed_cache_ids(path)
+        installed_workshop_ids = None
         with closing(sqlite3.connect(path.resolve().as_uri() + '?mode=ro', uri=True, timeout=3)) as db:
             db.row_factory = sqlite3.Row
             columns = {row[1] for row in db.execute('PRAGMA table_info(games)')}
             if not {'id', 'steam_app_id', 'team'} <= columns:
-                return {'installed': installed, 'catalog': 'unavailable', 'translations': []}
-            slug = "COALESCE(NULLIF(slug, ''), id)" if 'slug' in columns else 'id'
+                return {'installed': installed, 'installed_any': False, 'has_update_any': False, 'catalog': 'unavailable', 'translations': []}
+            slug_expr = "COALESCE(NULLIF(slug, ''), id) AS slug" if 'slug' in columns else 'id AS slug'
+            select_fields = [
+                'id',
+                slug_expr,
+                'name' if 'name' in columns else "'' AS name",
+                'team',
+                'version' if 'version' in columns else 'NULL AS version',
+                'status' if 'status' in columns else "'' AS status",
+                'translation_progress' if 'translation_progress' in columns else '0 AS translation_progress',
+                'voice_progress' if 'voice_progress' in columns else 'NULL AS voice_progress',
+                'voice_archive_path' if 'voice_archive_path' in columns else 'NULL AS voice_archive_path',
+                'achievements_archive_path' if 'achievements_archive_path' in columns else 'NULL AS achievements_archive_path',
+                'ai' if 'ai' in columns else 'NULL AS ai',
+                'workshop_id' if 'workshop_id' in columns else 'NULL AS workshop_id',
+            ]
             conditions = ['steam_app_id = ?']
             if 'approved' in columns:
                 conditions.append('approved = 1')
@@ -114,18 +215,69 @@ def lookup(app_id, appdata, installed):
             if 'downloads' in columns:
                 ordering.append('COALESCE(downloads, 0) DESC')
             order_sql = ' ORDER BY ' + ', '.join(ordering) if ordering else ''
-            rows = db.execute(f'SELECT {slug} AS slug, team FROM games WHERE ' + ' AND '.join(conditions) + order_sql, (int(app_id),))
-            translations = [{'slug': str(row['slug']), 'team': str(row['team'])} for row in rows if row['slug'] and row['team']]
-            return {'installed': installed, 'catalog': 'available', 'translations': translations}
+            rows = db.execute(
+                f"SELECT {', '.join(select_fields)} FROM games WHERE " + ' AND '.join(conditions) + order_sql,
+                (int(app_id),),
+            ).fetchall()
+            translations = []
+            installed_any = False
+            for row in rows:
+                if not row['slug'] or not row['team']:
+                    continue
+                game_id = str(row['id'])
+                workshop_id = str(row['workshop_id'] or '').strip()
+                if workshop_id and installed_workshop_ids is None:
+                    installed_workshop_ids = _read_installed_workshop_ids(app_id)
+                install_record = installed_map.get(game_id)
+                is_workshop_installed = bool(workshop_id and installed_workshop_ids and workshop_id in installed_workshop_ids)
+                is_installed = (install_record is not None) or is_workshop_installed
+                if is_installed:
+                    installed_any = True
+                voice_prog = row['voice_progress']
+                has_voice = bool(row['voice_archive_path']) or (isinstance(voice_prog, int) and voice_prog > 0)
+                has_achievements = bool(row['achievements_archive_path'])
+                installed_ver = install_record.get('version') if install_record else None
+                latest_ver = row['version']
+                has_update = bool(
+                    is_installed
+                    and latest_ver
+                    and installed_ver
+                    and str(latest_ver).strip() != str(installed_ver).strip()
+                )
+                translations.append({
+                    'id': game_id,
+                    'slug': str(row['slug']),
+                    'name': str(row['name'] or ''),
+                    'team': str(row['team']),
+                    'version': latest_ver,
+                    'status': str(row['status'] or ''),
+                    'translation_progress': int(row['translation_progress'] or 0),
+                    'voice_progress': int(voice_prog) if voice_prog is not None else None,
+                    'has_voice': has_voice,
+                    'has_achievements': has_achievements,
+                    'ai': row['ai'],
+                    'installed': is_installed,
+                    'installed_version': installed_ver,
+                    'has_update': has_update,
+                })
+            return {
+                'installed': installed,
+                'installed_any': installed_any,
+                'has_update_any': any(item['has_update'] for item in translations),
+                'catalog': 'available',
+                'translations': translations,
+            }
     except sqlite3.Error:
-        return {'installed': installed, 'catalog': 'unavailable', 'translations': []}
+        return {'installed': installed, 'installed_any': False, 'has_update_any': False, 'catalog': 'unavailable', 'translations': []}
 
 
 def open_translation(app_id, slug, team, appdata, installed):
     if not isinstance(slug, str) or not isinstance(team, str) or not slug or not team:
         return {'error': 'invalid_translation'}
     result = lookup(app_id, appdata, installed)
-    if installed is not True or result['catalog'] != 'available' or {'slug': slug, 'team': team} not in result['translations']:
+    if installed is not True or result['catalog'] != 'available' or not any(
+        item.get('slug') == slug and item.get('team') == team for item in result['translations']
+    ):
         return {'error': 'translation_unavailable'}
     deep_link = f"lbk://games/{quote(slug, safe='')}/{quote(team, safe='')}"
     try:

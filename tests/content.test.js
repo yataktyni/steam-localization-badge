@@ -4,18 +4,86 @@ const vm = require('node:vm');
 const fs = require('node:fs');
 const script = fs.readFileSync('languages.js', 'utf8') + '\n' + fs.readFileSync('translations.js', 'utf8') + '\n' + fs.readFileSync('content.js', 'utf8');
 
+function makeNode(tag) {
+  const node = {
+    tagName: String(tag || 'div').toUpperCase(),
+    className: '',
+    id: '',
+    dataset: {},
+    style: {},
+    attrs: {},
+    children: [],
+    listeners: {},
+    disabled: false,
+    _text: '',
+    setAttribute(name, value) { this.attrs[name] = String(value); },
+    getAttribute(name) { return this.attrs[name] ?? null; },
+    removeAttribute(name) { delete this.attrs[name]; },
+    remove() {
+      this.removed = true;
+      if (this.parentElement?.children) {
+        this.parentElement.children = this.parentElement.children.filter(c => c !== this);
+      }
+    },
+    addEventListener(type, cb) { (this.listeners[type] ||= []).push(cb); },
+    removeEventListener(type, cb) {
+      if (this.listeners[type]) this.listeners[type] = this.listeners[type].filter(fn => fn !== cb);
+    },
+    async trigger(type, event = { isTrusted: true, preventDefault() {}, stopPropagation() {} }) {
+      for (const fn of this.listeners[type] || []) await fn(event);
+    },
+    appendChild(child) {
+      child.parentElement = this;
+      this.children.push(child);
+      this.child = child;
+      return child;
+    },
+    get textContent() {
+      if (this.children.length) return this.children.map(c => c.textContent).join('');
+      return this._text;
+    },
+    set textContent(v) {
+      this.children = [];
+      this._text = String(v ?? '');
+    },
+  };
+  return node;
+}
+
+function findAll(root, pred, out = []) {
+  if (!root) return out;
+  if (pred(root)) out.push(root);
+  for (const c of root.children || []) findAll(c, pred, out);
+  return out;
+}
+
 async function run(response, kuli = { result: null }, pathname = '/app/123/game/', settings = {}, lbkResponse = { error: 'host_unavailable' }) {
   let badge;
   let lbk;
   let selector;
   let messages = 0;
   let opened;
+  const body = makeNode('body');
+  const container = makeNode('div');
+  const origAppend = container.appendChild.bind(container);
+  container.appendChild = element => {
+    if (element.className === 'steam-localization-badge') badge = element;
+    else if (element.className === 'steam-localization-lbk-select') selector = element;
+    else lbk = element;
+    return origAppend(element);
+  };
   const context = {
     location: { pathname }, AbortSignal, setTimeout, clearTimeout,
     chrome: { storage: { local: { get: async defaults => ({ ...defaults, ...settings }) } }, runtime: { sendMessage: async message => { if (message.type === 'lbk-open') { opened = message; return { success: true }; } if (message.type === 'lbk-lookup') return lbkResponse; if (message.type === 'steam-languages') { if (response instanceof Error) throw response; const result = response?.[123]; const languages = result?.data?.supported_languages; if (!result?.success || typeof languages !== 'string' || !languages.trim()) return { error: true }; return { official: /(?:^|, )Ukrainian(?:<|,|$)/.test(languages), name: result.data.name }; } messages++; if (kuli instanceof Error) throw kuli; return kuli; } } },
     document: {
-      querySelector: () => ({ appendChild: element => { if (element.className === 'steam-localization-badge') badge = element; else if (element.className === 'steam-localization-lbk-select') selector = element; else lbk = element; } }),
-      createElement: () => ({ dataset: {}, setAttribute() {}, removeAttribute(name) { delete this[name]; }, remove() { this.removed = true; }, insertAdjacentElement(_, element) { selector = element; }, addEventListener(type, callback) { this[type] = callback; this.change = callback; }, appendChild(child) { this.child = child; } }),
+      body,
+      documentElement: makeNode('html'),
+      querySelector: () => container,
+      getElementById: id => findAll(body, n => n.id === id)[0] || null,
+      createElement: tag => makeNode(tag),
+      createElementNS: (_, tag) => makeNode(tag),
+      addEventListener() {},
+      removeEventListener() {},
     },
     fetch: async () => {
       if (response instanceof Error) throw response;
@@ -24,11 +92,11 @@ async function run(response, kuli = { result: null }, pathname = '/app/123/game/
   };
   vm.runInNewContext(script, context);
   await new Promise(resolve => setImmediate(resolve));
-  return { badge, lbk, selector, messages, getOpened: () => opened };
+  return { badge, lbk, selector, body, messages, findAll: pred => findAll(body, pred), getOpened: () => opened };
 }
 const data = languages => ({ 123: { success: true, data: { name: 'The Precinct', supported_languages: languages } } });
 
-test('Steam official support takes priority and does not query Kuli', async () => {
+test('Steam official support takes priority and does not query Kuli without LBK', async () => {
   const { badge, messages } = await run(data('English<strong>*</strong>, Ukrainian<br>French'));
   assert.equal(badge.dataset.status, 'official');
   assert.equal(messages, 0);
@@ -65,30 +133,35 @@ test('disabling Kuli avoids community requests and keeps official result', async
 });
 
 
-test('unifies LBK redirect inside the badge without a separate LBK button', async () => {
-  const lbk = { installed: true, catalog: 'available', translations: [{ slug: 'the_precinct', team: 'DELAWAR, DenK0_UA' }] };
+test('unifies LBK pill inside the badge and skips direct select/link elements', async () => {
+  const lbk = { installed_any: true, catalog: 'available', translations: [{ slug: 'the_precinct', team: 'DELAWAR, DenK0_UA', version: '1.0', translation_progress: 100, has_voice: true, has_achievements: true, installed: true }] };
   const enabled = await run(data('English, Ukrainian'), { result: null }, '/app/123/game/', {}, lbk);
   assert.equal(enabled.lbk, undefined);
+  assert.equal(enabled.selector, undefined);
   assert.equal(enabled.badge.dataset.status, 'official');
-  assert.equal(enabled.badge.child.href, 'lbk://games/the_precinct/DELAWAR%2C%20DenK0_UA');
+  assert.match(enabled.badge.textContent, /✓ 🎙 LBK/);
 
   const disabled = await run(data('English'), { result: null }, '/app/123/game/', { showLbk: false });
   assert.equal(disabled.lbk, undefined);
-  assert.equal(disabled.badge.child, undefined);
+  assert.equal(disabled.badge.dataset.status, 'none');
 });
 
 
-test('badge prioritizes LBK over Kuli and falls back to Kuli when absent in LBK', async () => {
+test('badge shows installed status for installed LBK and includes Kuli button in modal', async () => {
   const lbkAndKuli = await run(
     data('English'),
     { result: { status: 'community', url: 'https://kuli.com.ua/the-precinct' } },
     '/app/123/game/',
     {},
-    { installed: true, catalog: 'available', translations: [{ slug: 'the_precinct', team: 'DELAWAR, DenK0_UA' }] }
+    { installed: true, installed_any: true, catalog: 'available', translations: [{ slug: 'the_precinct', team: 'DELAWAR, DenK0_UA', version: '1.2', translation_progress: 98, installed: true }] }
   );
   assert.equal(lbkAndKuli.lbk, undefined);
-  assert.equal(lbkAndKuli.badge.dataset.status, 'community');
-  assert.equal(lbkAndKuli.badge.child.href, 'lbk://games/the_precinct/DELAWAR%2C%20DenK0_UA');
+  assert.equal(lbkAndKuli.badge.dataset.status, 'installed');
+  await lbkAndKuli.badge.trigger('click');
+  const modal = lbkAndKuli.findAll(n => n.id === 'slb-extension-modal')[0];
+  assert.ok(modal);
+  const kuliLink = lbkAndKuli.findAll(n => n.tagName === 'A' && n.href === 'https://kuli.com.ua/the-precinct')[0];
+  assert.ok(kuliLink);
 
   const kuliOnly = await run(
     data('English'),
@@ -102,25 +175,44 @@ test('badge prioritizes LBK over Kuli and falls back to Kuli when absent in LBK'
 });
 
 
-test('multiple LBK translations allow choosing the team on the unified badge', async () => {
-  const data = { 123: { success: true, data: { name: 'Game', supported_languages: 'English' } } };
-  const result = await run(data, { result: null }, '/app/123/game/', {}, { installed: true, catalog: 'available', translations: [{ slug: 'one', team: 'Team A' }, { slug: 'two', team: 'Team B' }] });
-  assert.equal(result.lbk, undefined);
-  assert.ok(result.selector);
-  result.selector.value = '1';
-  result.selector.change();
-  assert.equal(result.badge.child.href, 'lbk://games/two/Team%20B');
+test('multiple LBK translations render inside the modal and launch chosen team', async () => {
+  const gameData = { 123: { success: true, data: { name: 'Silksong', supported_languages: 'English' } } };
+  const result = await run(gameData, { result: null }, '/app/123/game/', {}, {
+    installed: true,
+    catalog: 'available',
+    translations: [
+      { slug: 'one', team: 'Team A', version: '1.0', translation_progress: 100, has_achievements: true },
+      { slug: 'two', team: 'Team B', version: '2.0', translation_progress: 95, has_voice: true, voice_progress: 80, ai: 'GPT' },
+    ],
+  });
+  assert.equal(result.selector, undefined);
+  assert.equal(result.badge.dataset.status, 'community');
+  await result.badge.trigger('click');
+  const cards = result.findAll(n => n.className === 'slb-modal-card');
+  assert.equal(cards.length, 2);
+  const metaText = result.findAll(n => n.className === 'slb-modal-meta').map(n => n.textContent).join(' | ');
+  assert.match(metaText, /100%/);
+  assert.match(metaText, /80%/);
+  assert.match(metaText, /AI \(GPT\)/);
+  const buttons = result.findAll(n => n.className === 'slb-modal-primary');
+  await buttons[1].trigger('click');
+  assert.equal(result.getOpened().type, 'lbk-open');
+  assert.equal(result.getOpened().slug, 'two');
+  assert.equal(result.getOpened().team, 'Team B');
 });
 
 
-test('LBK badge click requests a native launch without navigating Steam', async () => {
-  const result = await run(data('English'), { result: null }, '/app/123/game/', {}, { installed: true, catalog: 'available', translations: [{ slug: 'the_precinct', team: 'Team' }] });
+test('LBK badge click opens modal first rather than launching immediately', async () => {
+  const result = await run(data('English'), { result: null }, '/app/123/game/', {}, {
+    installed: true,
+    catalog: 'available',
+    translations: [{ slug: 'the_precinct', team: 'Team', translation_progress: 100 }],
+  });
   let prevented = false;
-  await result.badge.child.click({ isTrusted: true, preventDefault() { prevented = true; } });
+  await result.badge.trigger('click', { isTrusted: true, preventDefault() { prevented = true; }, stopPropagation() {} });
   assert.equal(prevented, true);
-  assert.equal(result.getOpened().type, 'lbk-open');
-  assert.equal(result.getOpened().slug, 'the_precinct');
-  assert.equal(result.getOpened().team, 'Team');
+  assert.equal(result.getOpened(), undefined);
+  assert.ok(result.findAll(n => n.id === 'slb-extension-modal')[0]);
 });
 
 test('non-Ukrainian language does not query Kuli or show LBK', async () => {

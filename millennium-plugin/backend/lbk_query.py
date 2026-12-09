@@ -193,6 +193,7 @@ def query_catalog() -> dict:
             "voice_progress" if "voice_progress" in cols else "NULL AS voice_progress",
             "voice_archive_path" if "voice_archive_path" in cols else "NULL AS voice_archive_path",
             "achievements_archive_path" if "achievements_archive_path" in cols else "NULL AS achievements_archive_path",
+            "ai" if "ai" in cols else "NULL AS ai",
             "workshop_id" if "workshop_id" in cols else "NULL AS workshop_id",
         ]
         where = _visibility_where(cols)
@@ -224,6 +225,7 @@ def query_catalog() -> dict:
                 "voice_progress": int(voice_prog) if voice_prog is not None else None,
                 "has_voice": has_voice,
                 "has_achievements": bool(row["achievements_archive_path"]),
+                "ai": row["ai"],
                 "workshop_id": workshop_id or None,
                 "workshop_installed": ws_installed,
                 "deep_link": f"lbk://games/{quote(slug, safe='')}/{quote(team, safe='')}",

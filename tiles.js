@@ -1,6 +1,6 @@
 // Adapted from decky-lang-badge src/patches/StoreTiles.ts at 5ea78967df527934c1d2381bdcda55f47ce32ffe (GPL-3.0-only).
 (async () => {
-  if (typeof window !== 'undefined' && window.PLUGIN_LIST?.['steam-localization-badge']) return;
+  if (typeof window !== 'undefined' && (window.PLUGIN_LIST?.['steam-localization-badge'] || (typeof document !== 'undefined' && document.documentElement?.dataset?.slbMillennium))) return;
   const settings = await chrome.storage.local.get({ showTiles: true, enableKuli: true, showLbk: true, tilePosition: 'top-right', targetLanguage: 'uk', trophyUnlocked: false });
   if (!settings.showTiles) return;
   const languageCode = resolveLanguage(settings.targetLanguage === 'ru' && !settings.trophyUnlocked ? 'uk' : settings.targetLanguage, typeof navigator === 'undefined' ? '' : navigator.language);
@@ -74,8 +74,10 @@
     const target = getBadgeTarget(tile);
     target.querySelector?.(':scope > .steam-localization-tile')?.remove();
     tile.querySelector?.('.steam-localization-tile')?.remove();
-    const status = results.has(id) ? results.get(id) : pending.has(id) ? 'pending' : null;
-    if (!status) return;
+    const entry = results.has(id) ? results.get(id) : pending.has(id) ? { status: 'pending', suffix: '' } : null;
+    if (!entry) return;
+    const status = entry.status;
+    const suffix = entry.suffix || '';
     const coverImg = getCoverImage(target) || getCoverImage(tile);
     const targetRect = target.getBoundingClientRect?.();
     const imgRect = coverImg?.getBoundingClientRect?.();
@@ -91,7 +93,7 @@
       return;
     }
     ensureTargetRelative(target);
-    const pos = location.hostname === 'store.steampowered.com' ? 'bottom-right' : settings.tilePosition;
+    const pos = settings.tilePosition;
     const badge = document.createElement('span');
     badge.className = 'steam-localization-tile';
     badge.dataset.position = pos;
@@ -120,7 +122,12 @@
         }
       }
     }
-    badge.title = status === 'pending' ? slbText(languageCode, 'checking') : status === 'lbk' ? 'Український переклад у LBK Launcher' : status === 'community' ? (languageCode === 'ru' ? 'Перевод сообщества' : 'Український переклад спільноти на Kuli') : `${slbText(languageCode, 'official')}: ${language.name}`;
+    if (suffix && badge.appendChild) {
+      const text = document.createElement('span');
+      text.textContent = suffix;
+      badge.appendChild(text);
+    }
+    badge.title = status === 'pending' ? slbText(languageCode, 'checking') : status === 'installed' ? slbText(languageCode, 'installed') : status === 'lbk' ? 'Український переклад у LBK Launcher' : status === 'community' ? (languageCode === 'ru' ? 'Перевод сообщества' : 'Український переклад спільноти на Kuli') : `${slbText(languageCode, 'official')}: ${language.name}`;
     badge.setAttribute('aria-label', badge.title);
     target.appendChild(badge);
   }
@@ -148,29 +155,40 @@
             pausedUntil = Date.now() + 60000;
           } else {
 
-            let status = response?.official ? 'official' : null;
-            if (!status && lbkPromise) {
+            let resolved = null;
+            let lbk = null;
+            if (lbkPromise) {
               try {
                 let lbkTimer;
-                const lbk = await Promise.race([lbkPromise, new Promise(resolve => {
+                lbk = await Promise.race([lbkPromise, new Promise(resolve => {
                   lbkTimer = setTimeout(() => resolve({ error: 'host_unavailable' }), 3000);
                 })]).finally(() => clearTimeout(lbkTimer));
                 if (lbk?.error === 'host_unavailable') lbkUnavailable = true;
-                if (lbk?.catalog === 'available' && Array.isArray(lbk.translations) && lbk.translations.length) status = 'lbk';
               } catch { lbkUnavailable = true; }
             }
-            if (typeof response?.official !== 'boolean' && !status) throw new Error('Steam unavailable');
-            if (!status && languageCode === 'ru') {
+            const lbkTranslations = lbk?.catalog === 'available' && Array.isArray(lbk.translations) ? lbk.translations : [];
+            const lbkInstalled = Boolean(lbk?.installed_any || lbkTranslations.some(tr => tr.installed));
+            const lbkHasUpdate = Boolean(lbk?.has_update_any || lbkTranslations.some(tr => tr.has_update));
+
+            if (lbkInstalled) {
+              resolved = { status: 'installed', suffix: lbkHasUpdate ? '⬆' : '✓' };
+            } else if (response?.official) {
+              resolved = { status: 'official', suffix: '' };
+            } else if (lbkTranslations.length) {
+              resolved = { status: 'lbk', suffix: 'LBK' };
+            }
+            if (typeof response?.official !== 'boolean' && !resolved) throw new Error('Steam unavailable');
+            if (!resolved && languageCode === 'ru') {
               const trophy = await chrome.runtime.sendMessage({ type: 'trophy-lookup', id, name: response.name });
               if (!trophy || trophy.error) throw new Error('Catalog unavailable');
-              if (trophy.url) status = 'community';
+              if (trophy.url) resolved = { status: 'community', suffix: '' };
             }
-            if (!status && languageCode === 'uk' && settings.enableKuli && typeof response.name === 'string' && response.name.trim()) {
+            if (!resolved && languageCode === 'uk' && settings.enableKuli && typeof response.name === 'string' && response.name.trim()) {
               const kuli = await chrome.runtime.sendMessage({ type: 'find-kuli', name: response.name });
               if (kuli?.error || !kuli) throw new Error('Kuli unavailable');
-              status = kuli.result?.status || null;
+              if (kuli.result?.status) resolved = { status: kuli.result.status, suffix: '' };
             }
-            results.set(key, status);
+            results.set(key, resolved);
             for (const [tile, tileId] of attached) if (tileId === id && resultKey(tile, id) === key) apply(tile, id);
             pending.delete(key);
           }

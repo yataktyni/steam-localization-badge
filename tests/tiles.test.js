@@ -140,7 +140,7 @@ test('home game cards show an LBK match even without official support', async ()
       throw new Error('Kuli is unnecessary when LBK has a match');
     } } },
     getComputedStyle: () => ({ position: 'static' }), setTimeout, clearTimeout,
-    document: { body: {}, querySelectorAll: () => [tile], createElement: () => ({ dataset: {}, setAttribute() {} }) },
+    document: { body: {}, querySelectorAll: () => [tile], createElement: () => ({ dataset: {}, children: [], setAttribute() {}, appendChild(c) { this.children.push(c); this.textContent = this.children.map(x => x.textContent).join(''); } }) },
     IntersectionObserver: class { constructor(fn) { observer = fn; } observe() {} },
     MutationObserver: class { observe() {} },
   });
@@ -149,6 +149,7 @@ test('home game cards show an LBK match even without official support', async ()
   await new Promise(resolve => setImmediate(resolve));
   assert.deepEqual(calls, ['lbk-lookup', 'steam-languages']);
   assert.equal(tile.badge.dataset.status, 'lbk');
+  assert.equal(tile.badge.textContent, 'LBK');
 });
 
 test('visible cards show pending while lookup is in flight', async () => {
@@ -253,7 +254,7 @@ test('a stalled LBK bridge does not block visible search cards', async () => {
   assert.equal(tile.badge.dataset.status, 'community');
 });
 
-test('Store tiles support data-ds-appid links, .search_capsule, and top-right placement', async () => {
+test('Store tiles support data-ds-appid links, .search_capsule, and setting placement', async () => {
   let observer;
   const capsule = { appendChild(badge) { this.badge = badge; }, querySelector() { return null; } };
   const tile = {
@@ -283,7 +284,7 @@ test('Store tiles support data-ds-appid links, .search_capsule, and top-right pl
   await new Promise(resolve => setImmediate(resolve));
   observer([{ target: tile, isIntersecting: true }]);
   await new Promise(resolve => setImmediate(resolve));
-  assert.equal(capsule.badge.dataset.position, 'bottom-right');
+  assert.equal(capsule.badge.dataset.position, 'bottom-left');
   assert.equal(capsule.badge.dataset.status, 'official');
 });
 
@@ -320,7 +321,7 @@ test('Store tiles align badges inside image wrappers with bottom gap offsets', a
   };
   vm.runInNewContext(source, {
     URL, AbortSignal, Date, location: { href: 'https://store.steampowered.com/', hostname: 'store.steampowered.com' },
-    chrome: { storage: { local: { get: async defaults => defaults } }, runtime: { sendMessage: async message => {
+    chrome: { storage: { local: { get: async defaults => ({ ...defaults, tilePosition: 'bottom-right' }) } }, runtime: { sendMessage: async message => {
       if (message.type === 'steam-languages') return { official: true, name: 'Test' };
       if (message.type === 'lbk-lookup') return { error: 'host_unavailable' };
       return { result: null };

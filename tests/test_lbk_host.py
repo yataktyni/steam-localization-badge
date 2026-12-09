@@ -27,11 +27,39 @@ class LbkHostTests(unittest.TestCase):
                     ('4', 1, 'different', 'Other', 1, 0, 0, 100),
                 ])
             result = lookup('490110', temp, True)
-            self.assertEqual(result['translations'], [{'slug': 'the_precinct', 'team': 'DELAWAR, DenK0_UA'}])
+            self.assertEqual([(item['slug'], item['team']) for item in result['translations']], [('the_precinct', 'DELAWAR, DenK0_UA')])
+            self.assertEqual(result['translations'][0]['translation_progress'], 100)
             self.assertEqual(result['catalog'], 'available')
             self.assertEqual(lookup('20', temp, True)['translations'], [])
             with self.assertRaises(ValueError):
                 lookup('1 OR 1=1', temp, True)
+
+    def test_lookup_returns_rich_metadata_and_installed_update_state(self):
+        with tempfile.TemporaryDirectory() as temp:
+            directory = Path(temp) / 'lbk-launcher'
+            cache_dir = directory / 'installation-cache'
+            cache_dir.mkdir(parents=True)
+            (cache_dir / 'g1.json').write_text(json.dumps({'gameId': 'g1', 'version': '1.0'}), encoding='utf-8')
+            with closing(sqlite3.connect(directory / 'lbk.db')) as db, db:
+                db.execute(
+                    'CREATE TABLE games (id TEXT, steam_app_id INTEGER, slug TEXT, name TEXT, team TEXT, version TEXT, status TEXT, '
+                    'translation_progress INTEGER, voice_progress INTEGER, voice_archive_path TEXT, achievements_archive_path TEXT, ai TEXT, approved INTEGER)'
+                )
+                db.execute(
+                    'INSERT INTO games VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)',
+                    ('g1', 1030300, 'silksong', 'Silksong', 'Laki Team', '1.1', 'released', 100, 75, 'voice.zip', 'ach.zip', 'DeepL', 1),
+                )
+            result = lookup('1030300', temp, True)
+            self.assertTrue(result['installed_any'])
+            self.assertTrue(result['has_update_any'])
+            tr = result['translations'][0]
+            self.assertEqual(tr['version'], '1.1')
+            self.assertEqual(tr['installed_version'], '1.0')
+            self.assertTrue(tr['has_update'])
+            self.assertTrue(tr['has_voice'])
+            self.assertEqual(tr['voice_progress'], 75)
+            self.assertTrue(tr['has_achievements'])
+            self.assertEqual(tr['ai'], 'DeepL')
 
 
     def test_lookup_closes_the_read_only_connection(self):

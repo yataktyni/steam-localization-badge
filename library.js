@@ -1,5 +1,6 @@
 // Experimental Steam library cover matching, adapted from decky-lang-badge ThumbnailPatch.ts at 5ea78967df527934c1d2381bdcda55f47ce32ffe.
 (async () => {
+  if (typeof window !== 'undefined' && (window.PLUGIN_LIST?.['steam-localization-badge'] || (typeof document !== 'undefined' && document.documentElement?.dataset?.slbMillennium))) return;
   const settings = await chrome.storage.local.get({ showTiles: true, showLbk: true, enableKuli: true, tilePosition: 'top-right', targetLanguage: 'uk', trophyUnlocked: false });
   if (!settings.showTiles) return;
   const languageCode = resolveLanguage(settings.targetLanguage === 'ru' && !settings.trophyUnlocked ? 'uk' : settings.targetLanguage, typeof navigator === 'undefined' ? '' : navigator.language);
@@ -29,14 +30,20 @@
   function apply(card, id) {
     if (!card.isConnected || attached.get(card) !== id) return;
     card.querySelector('.steam-localization-tile')?.remove();
-    const status = results.has(id) ? results.get(id) : pending.has(id) ? 'pending' : null;
-    if (!status) return;
+    const entry = results.has(id) ? results.get(id) : pending.has(id) ? { status: 'pending', suffix: '' } : null;
+    if (!entry) return;
+    const status = entry.status;
     const badge = document.createElement('span');
     badge.className = 'steam-localization-tile';
     badge.dataset.position = settings.tilePosition;
     badge.dataset.flag = language.flag;
     badge.dataset.status = status;
-    badge.title = status === 'pending' ? slbText(languageCode, 'checking') : status === 'official' ? `${slbText(languageCode, 'official')}: ${language.name}` : languageCode === 'ru' ? 'Перевод сообщества' : 'Український переклад спільноти';
+    if (entry.suffix && badge.appendChild) {
+      const text = document.createElement('span');
+      text.textContent = entry.suffix;
+      badge.appendChild(text);
+    }
+    badge.title = status === 'pending' ? slbText(languageCode, 'checking') : status === 'installed' ? slbText(languageCode, 'installed') : status === 'lbk' ? 'Український переклад у LBK Launcher' : status === 'official' ? `${slbText(languageCode, 'official')}: ${language.name}` : languageCode === 'ru' ? 'Перевод сообщества' : 'Український переклад спільноти';
     badge.setAttribute('aria-label', badge.title);
     card.appendChild(badge);
   }
@@ -65,26 +72,37 @@
             return;
           }
 
-          let status = steam?.official ? 'official' : null;
-          if (!status && lbkPromise) {
+          let resolved = null;
+          let lbk = null;
+          if (lbkPromise) {
             try {
-              const lbk = await lbkPromise;
+              lbk = await lbkPromise;
               if (lbk?.error === 'host_unavailable') hostUnavailable = true;
-              if (lbk?.catalog === 'available' && lbk.translations?.length) status = 'lbk';
             } catch { hostUnavailable = true; }
           }
-          if (typeof steam?.official !== 'boolean' && !status) throw new Error('Steam unavailable');
-          if (!status && languageCode === 'ru') {
+          const lbkTranslations = lbk?.catalog === 'available' && Array.isArray(lbk.translations) ? lbk.translations : [];
+          const lbkInstalled = Boolean(lbk?.installed_any || lbkTranslations.some(tr => tr.installed));
+          const lbkHasUpdate = Boolean(lbk?.has_update_any || lbkTranslations.some(tr => tr.has_update));
+
+          if (lbkInstalled) {
+            resolved = { status: 'installed', suffix: lbkHasUpdate ? '⬆' : '✓' };
+          } else if (steam?.official) {
+            resolved = { status: 'official', suffix: '' };
+          } else if (lbkTranslations.length) {
+            resolved = { status: 'lbk', suffix: 'LBK' };
+          }
+          if (typeof steam?.official !== 'boolean' && !resolved) throw new Error('Steam unavailable');
+          if (!resolved && languageCode === 'ru') {
             const trophy = await chrome.runtime.sendMessage({ type: 'trophy-lookup', id, name: steam.name });
             if (!trophy || trophy.error) throw new Error('Catalog unavailable');
-            if (trophy.url) status = 'community';
+            if (trophy.url) resolved = { status: 'community', suffix: '' };
           }
-          if (!status && languageCode === 'uk' && settings.enableKuli && typeof steam.name === 'string' && steam.name.trim()) {
+          if (!resolved && languageCode === 'uk' && settings.enableKuli && typeof steam.name === 'string' && steam.name.trim()) {
             const kuli = await chrome.runtime.sendMessage({ type: 'find-kuli', name: steam.name });
             if (!kuli || kuli.error) throw new Error('Kuli unavailable');
-            status = kuli.result?.status || null;
+            if (kuli.result?.status) resolved = { status: kuli.result.status, suffix: '' };
           }
-          results.set(id, status);
+          results.set(id, resolved);
           pending.delete(id);
           for (const [card, cardId] of attached) if (cardId === id) apply(card, id);
         } catch {

@@ -379,7 +379,9 @@ let PluginEntryPointMain = function () {
       if (tr.installed) {
         const tag = doc.createElement("span");
         tag.style.cssText = `font-size:12px;color:${tr.has_update ? "#facc15" : "#4ade80"};`;
-        tag.textContent = tr.has_update ? `⬆ ${t("update", uiLang)}` : `✓ ${t("installed", uiLang)}`;
+        tag.textContent = tr.has_update
+          ? `⬆ ${t("update", uiLang)}${tr.installed_version && tr.version ? ` (v${tr.installed_version} → v${tr.version})` : ""}`
+          : `✓ ${t("installed", uiLang)}`;
         topRow.appendChild(tag);
       }
       card.appendChild(topRow);
@@ -387,8 +389,9 @@ let PluginEntryPointMain = function () {
       const meta = doc.createElement("div");
       meta.style.cssText = "font-size:12px;opacity:0.85;display:flex;gap:10px;flex-wrap:wrap;";
       const parts = [`${t("text", uiLang)}: ${tr.translation_progress || 0}%`];
-      if (tr.has_voice) parts.push(`${t("voice", uiLang)}${tr.voice_progress != null ? ` ${tr.voice_progress}%` : ""}`);
-      if (tr.has_achievements) parts.push(t("achievements", uiLang));
+      if (tr.has_voice) parts.push(`🎙 ${t("voice", uiLang)}${tr.voice_progress != null ? ` ${tr.voice_progress}%` : ""}`);
+      if (tr.has_achievements) parts.push(`🏆 ${t("achievements", uiLang)}`);
+      if (tr.ai) parts.push(`AI (${tr.ai})`);
       meta.textContent = parts.join("  •  ");
       card.appendChild(meta);
 
@@ -484,13 +487,13 @@ let PluginEntryPointMain = function () {
       let suffix = null;
       let bg = "rgba(40,167,69,0.92)";
       let fg = "#ffffff";
-      if (lbk?.installed && !official) {
+      if (lbk?.installed) {
         suffix = lbk.has_update ? "⬆" : "✓";
         bg = "rgba(16,185,129,0.94)";
       } else if (official) {
-        suffix = lbk?.installed ? "✓" : "";
-      } else if (lbk) {
         suffix = "";
+      } else if (lbk) {
+        suffix = "LBK";
         bg = "rgba(255,193,7,0.94)";
         fg = "#000000";
       } else if (cachedComm?.status === "OFFICIAL") {
@@ -592,7 +595,12 @@ let PluginEntryPointMain = function () {
 
     const labelKey = status === "INSTALLED" ? "installed" : status.toLowerCase();
     const labelText = settings.badgeType === "full" ? t(labelKey, uiLang) : "";
-    const lbkPill = lbk ? (lbk.has_update ? "⬆ LBK" : lbk.installed && status === "OFFICIAL" ? "✓ LBK" : "LBK") : "";
+    const hasVoice = Boolean(lbk?.translations?.some(tr => tr.has_voice));
+    const lbkPill = lbk ? [
+      lbk.has_update ? "⬆" : lbk.installed && status === "OFFICIAL" ? "✓" : "",
+      hasVoice ? "🎙" : "",
+      "LBK",
+    ].filter(Boolean).join(" ") : "";
     const clickable = Boolean(lbk || comm.url);
     const hasFlag = Boolean(flagDataUris[targetLang.flagAsset]);
     const sig = `${appId}:${targetLang.code}:${uiLang}:${status}:${settings.badgeType}:${settings.pagePosition}:${lbkPill}:${clickable}:${hasFlag ? 1 : 0}`;
@@ -606,13 +614,38 @@ let PluginEntryPointMain = function () {
     btn.id = BADGE_ID;
     btn.type = "button";
     btn.setAttribute("data-slb-sig", sig);
-    btn.style.cssText = `position:absolute;${pagePositionStyleForCorner(settings.pagePosition)}z-index:50;display:inline-flex;align-items:center;gap:7px;padding:6px 12px;border:none;border-radius:6px !important;background:${colors.bg};color:${colors.fg};font-family:'Motiva Sans',sans-serif;font-size:13px;font-weight:700;line-height:1.2;box-shadow:0 4px 12px rgba(0,0,0,0.45);cursor:${clickable ? "pointer" : "default"};pointer-events:auto;opacity:${status === "NONE" ? "0.88" : "1"};`;
-    appendFlagDom(btn, doc, targetLang.flagAsset, 18, 13);
-    const caption = [labelText, lbkPill].filter(Boolean).join("  ");
-    if (caption) {
+    btn.style.cssText = `position:absolute;${pagePositionStyleForCorner(settings.pagePosition)}z-index:50;display:inline-flex;align-items:center;gap:8px;padding:6px 12px;border:none;border-radius:6px !important;background:${colors.bg};color:${colors.fg};font-family:'Motiva Sans',sans-serif;font-size:13px;font-weight:700;line-height:1.2;box-shadow:0 4px 12px rgba(0,0,0,0.45);cursor:${clickable ? "pointer" : "default"};pointer-events:auto;opacity:${status === "NONE" ? "0.85" : "1"};`;
+    appendFlagDom(btn, doc, targetLang.flagAsset, 20, 14);
+    const svgPaths = {
+      OFFICIAL: "M504 256c0 136.967-111.033 248-248 248S8 392.967 8 256 119.033 8 256 8s248 111.033 248 248zM227.314 387.314l184-184c6.248-6.248 6.248-16.379 0-22.627l-22.627-22.627c-6.248-6.248-16.379-6.248-22.628 0L216 308.118l-70.059-70.059c-6.248-6.248-16.379-6.248-22.628 0l-22.627 22.627c-6.248 6.248-6.248 16.379 0 22.627l104 104c6.249 6.248 16.379 6.248 22.628 0z",
+      INSTALLED: "M504 256c0 136.967-111.033 248-248 248S8 392.967 8 256 119.033 8 256 8s248 111.033 248 248zM227.314 387.314l184-184c6.248-6.248 6.248-16.379 0-22.627l-22.627-22.627c-6.248-6.248-16.379-6.248-22.628 0L216 308.118l-70.059-70.059c-6.248-6.248-16.379-6.248-22.628 0l-22.627 22.627c-6.248 6.248-6.248 16.379 0 22.627l104 104c6.249 6.248 16.379 6.248 22.628 0z",
+      COMMUNITY: "M256 8C119.043 8 8 119.083 8 256c0 136.997 111.043 248 248 248s248-111.003 248-248C504 119.083 392.957 8 256 8zm0 110c23.196 0 42 18.804 42 42s-18.804 42-42 42-42-18.804-42-42 18.804-42 42-42zm56 254c0 6.627-5.373 12-12 12h-88c-6.627 0-12-5.373-12-12v-24c0-6.627 5.373-12 12-12h12v-64h-12c-6.627 0-12-5.373-12-12v-24c0-6.627 5.373-12 12-12h64c6.627 0 12 5.373 12 12v100h12c6.627 0 12 5.373 12 12v24z",
+      NONE: "M256 8C119.033 8 8 119.033 8 256s111.033 248 248 248 248-111.033 248-248S392.967 8 256 8zm84.426 312.441c4.7 4.7 4.7 12.312 0 17.012l-10.118 10.119c-4.7 4.7-12.312 4.7-17.012 0L256 289.426l-57.296 57.297c-4.7 4.7-12.312 4.7-17.012 0l-10.118-10.119c-4.7-4.7-4.7-12.312 0-17.012L228.872 256l-57.297-57.296c-4.7-4.7-4.7-12.312 0-17.012l10.118-10.119c4.7-4.7 12.312-4.7 17.012 0L256 222.574l57.296-57.297c4.7-4.7 12.312-4.7 17.012 0l10.118 10.119c4.7 4.7 4.7 12.312 0 17.012L283.128 256l57.298 57.441z",
+    };
+    const svgPath = svgPaths[status];
+    if (svgPath) {
+      const iconSvg = doc.createElementNS("http://www.w3.org/2000/svg", "svg");
+      iconSvg.setAttribute("viewBox", "0 0 512 512");
+      iconSvg.setAttribute("width", "14");
+      iconSvg.setAttribute("height", "14");
+      iconSvg.setAttribute("fill", "currentColor");
+      iconSvg.setAttribute("aria-hidden", "true");
+      iconSvg.style.cssText = "display:inline-block;vertical-align:middle;flex-shrink:0;";
+      const p = doc.createElementNS("http://www.w3.org/2000/svg", "path");
+      p.setAttribute("d", svgPath);
+      iconSvg.appendChild(p);
+      btn.appendChild(iconSvg);
+    }
+    if (labelText) {
       const span = doc.createElement("span");
-      span.textContent = caption;
+      span.textContent = labelText;
       btn.appendChild(span);
+    }
+    if (lbkPill) {
+      const pill = doc.createElement("span");
+      pill.textContent = lbkPill;
+      pill.style.cssText = `font-size:11px;padding:1px 5px;border-radius:4px;background:${lbk?.installed ? "rgba(0,0,0,0.22)" : "rgba(0,0,0,0.16)"};line-height:1.3;`;
+      btn.appendChild(pill);
     }
     if (clickable) {
       const stop = ev => ev.stopPropagation();
