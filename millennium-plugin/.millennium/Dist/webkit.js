@@ -412,8 +412,8 @@ let PluginEntryPointMain = function () {
       const edge = isCompact ? 3 : 6;
       const badge = document.createElement("span");
       badge.className = TILE_BADGE_CLASS;
-      badge.style.cssText = `position:absolute;bottom:${edge + insetBottom}px;right:${edge + insetRight}px;z-index:8;display:inline-flex;align-items:center;gap:4px;padding:${isCompact ? "1px 4px" : "2px 6px"};border-radius:6px !important;background:${res.bg};color:${res.fg};font-family:'Motiva Sans',sans-serif;font-size:${isCompact ? 10 : 11}px;font-weight:700;line-height:1.1;pointer-events:none;box-shadow:0 2px 6px rgba(0,0,0,0.45);`;
-      appendFlagImg(badge, targetLang.flagAsset, isCompact ? 13 : 15, isCompact ? 9 : 11);
+      badge.style.cssText = `position:absolute;bottom:${edge + insetBottom}px;right:${edge + insetRight}px;z-index:8;display:inline-flex;align-items:center;gap:4px;padding:${isCompact ? "2px 4px" : "4px 6px"};border-radius:6px !important;background:${res.bg};color:${res.fg};font-family:'Motiva Sans',sans-serif;font-size:${isCompact ? 10 : 11}px;font-weight:700;line-height:1;pointer-events:none;box-shadow:0 2px 6px rgba(0,0,0,0.45);`;
+      appendFlagImg(badge, targetLang.flagAsset, isCompact ? 16 : 20, isCompact ? 11 : 13);
       if (res.suffix) {
         const s = document.createElement("span");
         s.textContent = res.suffix;
@@ -454,12 +454,12 @@ let PluginEntryPointMain = function () {
               badge = { suffix: lbk?.installed ? "✓" : "", bg: "rgba(40,167,69,0.92)", fg: "#ffffff" };
               resolved = true;
             } else if (lbk?.translations?.length) {
-              badge = { suffix: "LBK", bg: "rgba(255,193,7,0.94)", fg: "#000000" };
+              badge = { suffix: "", bg: "rgba(255,193,7,0.94)", fg: "#000000" };
               resolved = true;
             } else if (steam?.name) {
               const comm = await fetchCommunity(id, steam.name, targetLang);
               if (comm?.status === "OFFICIAL") badge = { suffix: "", bg: "rgba(40,167,69,0.92)", fg: "#ffffff" };
-              else if (comm?.status === "COMMUNITY") badge = { suffix: "+", bg: "rgba(255,193,7,0.94)", fg: "#000000" };
+              else if (comm?.status === "COMMUNITY") badge = { suffix: "", bg: "rgba(255,193,7,0.94)", fg: "#000000" };
               if (!comm?.error) resolved = true;
             }
             if (resolved) {

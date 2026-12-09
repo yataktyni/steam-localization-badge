@@ -490,13 +490,13 @@ let PluginEntryPointMain = function () {
       } else if (official) {
         suffix = lbk?.installed ? "✓" : "";
       } else if (lbk) {
-        suffix = "LBK";
+        suffix = "";
         bg = "rgba(255,193,7,0.94)";
         fg = "#000000";
       } else if (cachedComm?.status === "OFFICIAL") {
         suffix = "";
       } else if (cachedComm?.status === "COMMUNITY") {
-        suffix = "+";
+        suffix = "";
         bg = "rgba(255,193,7,0.94)";
         fg = "#000000";
       }
@@ -508,7 +508,7 @@ let PluginEntryPointMain = function () {
         continue;
       }
       const hasFlag = Boolean(flagDataUris[targetLang.flagAsset]);
-      const sig = `${targetLang.flagAsset}:${hasFlag ? 1 : 0}:${suffix}:${settings.coverPosition}`;
+      const sig = `${targetLang.flagAsset}:${hasFlag ? 1 : 0}:${suffix}:${bg}:${settings.coverPosition}`;
       if (existing && existing.getAttribute("data-slb-sig") === sig) {
         continue;
       }
@@ -517,8 +517,8 @@ let PluginEntryPointMain = function () {
       const badge = doc.createElement("span");
       badge.className = TILE_CLASS;
       badge.setAttribute("data-slb-sig", sig);
-      badge.style.cssText = `position:absolute;${positionStyleForCorner(settings.coverPosition)}z-index:4;display:inline-flex;align-items:center;gap:4px;padding:3px 6px;border-radius:6px !important;background:${bg};color:${fg};font-size:11px;font-weight:700;line-height:1.1;pointer-events:none;box-shadow:0 2px 6px rgba(0,0,0,0.45);font-family:'Motiva Sans',sans-serif;`;
-      appendFlagDom(badge, doc, targetLang.flagAsset, 15, 11);
+      badge.style.cssText = `position:absolute;${positionStyleForCorner(settings.coverPosition)}z-index:4;display:inline-flex;align-items:center;gap:4px;padding:4px 6px;border-radius:6px !important;background:${bg};color:${fg};font-size:11px;font-weight:700;line-height:1;pointer-events:none;box-shadow:0 2px 6px rgba(0,0,0,0.45);font-family:'Motiva Sans',sans-serif;`;
+      appendFlagDom(badge, doc, targetLang.flagAsset, 20, 13);
       if (suffix) {
         const span = doc.createElement("span");
         span.textContent = suffix;

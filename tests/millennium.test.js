@@ -39,10 +39,14 @@ test('all badges across Chrome extension and Millennium use uniform 6px border-r
 
   assert.match(css, /\.apphub_AppName \.steam-localization-badge\s*\{[\s\S]*?border-radius:\s*6px\s*!important;/);
   assert.match(css, /\.steam-localization-tile\s*\{[\s\S]*?border-radius:\s*6px\s*!important;/);
-  assert.match(indexSrc, /badge\.style\.cssText\s*=[\s\S]*?border-radius:\s*6px\s*!important;/);
+  assert.match(indexSrc, /badge\.style\.cssText\s*=[\s\S]*?padding:4px 6px;[\s\S]*?border-radius:\s*6px\s*!important;[\s\S]*?line-height:1;/);
+  assert.match(indexSrc, /appendFlagDom\(badge,\s*doc,\s*targetLang\.flagAsset,\s*20,\s*13\)/);
   assert.match(indexSrc, /btn\.style\.cssText\s*=[\s\S]*?border-radius:\s*6px\s*!important;/);
   assert.match(webkitSrc, /badge\.style\.cssText\s*=\s*"[^"]*border-radius:\s*6px\s*!important;/);
-  assert.match(webkitSrc, /badge\.style\.cssText\s*=\s*`[^`]*border-radius:\s*6px\s*!important;/);
+  assert.match(webkitSrc, /badge\.style\.cssText\s*=\s*`[^`]*padding:\$\{isCompact \? "2px 4px" : "4px 6px"\};border-radius:\s*6px\s*!important;[^`]*line-height:1;/);
+  assert.match(webkitSrc, /appendFlagImg\(badge,\s*targetLang\.flagAsset,\s*isCompact \? 16 : 20,\s*isCompact \? 11 : 13\)/);
+  assert.match(indexSrc, /else if \(lbk\) \{\s*suffix = "";/);
+  assert.match(webkitSrc, /else if \(lbk\?\.translations\?\.length\) \{\s*badge = \{ suffix: "", bg: "rgba\(255,193,7,0\.94\)", fg: "#000000" \};/);
   assert.match(webkitSrc, /bottom:\$\{edge \+ insetBottom\}px;right:\$\{edge \+ insetRight\}px;/);
   assert.match(webkitSrc, /a\.search_result_row[\s\S]*?\.search_capsule/);
   assert.match(webkitSrc, /capsule_image_ctn/);
