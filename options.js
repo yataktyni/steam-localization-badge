@@ -1,4 +1,4 @@
-const defaults = { showPages: true, showTiles: true, enableKuli: true, showLbk: true, tilePosition: 'top-right', badgeType: 'full', targetLanguage: 'uk', trophyUnlocked: false };
+const defaults = { dataConsentVersion: 0, showPages: true, showTiles: true, enableKuli: true, showLbk: true, tilePosition: 'top-right', badgeType: 'full', targetLanguage: 'uk', trophyUnlocked: false };
 const status = document.getElementById('status');
 const languageSelect = document.getElementById('targetLanguage');
 const ukrainianSources = document.getElementById('ukrainianSources');
@@ -1035,6 +1035,82 @@ const messages = {
   id: { checking: 'Memeriksa...', invalid: 'Format kode tidak valid.', success: 'Bahasa piala terbuka.', failure: 'Gagal memverifikasi kode. Coba lagi.', saved: 'Tersimpan. Segarkan halaman Steam untuk menerapkan.', saveError: 'Gagal menyimpan.', loadError: 'Gagal memuat.', copied: ' Disalin.', manual: ' Salin manual:', bridgeChecking: 'Memeriksa jembatan...', bridgeMissing: 'Jembatan tidak terhubung.', bridgeNoApp: 'Jembatan terhubung. Protokol LBK belum terdaftar.', bridgeOk: 'Jembatan dan katalog LBK tersedia.', bridgeUnknown: 'Jembatan terhubung, status tidak diketahui.', bridgeNoCatalog: 'Jembatan terhubung, katalog LBK tidak tersedia.' },
 };
 let currentLang = 'uk';
+const consentCopy = {
+  en: {
+    title: 'Privacy and badge activation',
+    detail: 'To show language badges, this extension reads game IDs, titles and URLs from the Steam pages you visit. It queries Steam, and depending on your settings, Prystanok and Kuli; an optional unlocked trophy language uses Zone of Games. These services receive request data needed for lookups, including your IP address.',
+    local: 'If enabled, the optional local LBK bridge reads the local translation catalog and installed-translation status. Promo activation sends your code and a random profile claim to the developer’s Cloudflare service.',
+    policy: 'Privacy policy', enabled: 'Badges and lookups are enabled. Refresh Steam pages to apply.',
+    disabled: 'Badges and lookups are disabled until you enable them.',
+    enable: 'Enable badges', decline: 'Not now', revoke: 'Disable badges',
+    promo: 'Activating sends your promo code and a random profile claim to the developer’s Cloudflare service, which uses your IP address for abuse prevention.',
+  },
+  uk: {
+    title: 'Конфіденційність і ввімкнення бейджів',
+    detail: 'Щоб показувати бейджі мов, розширення читає ідентифікатори, назви ігор та адреси відкритих сторінок Steam. Воно звертається до Steam, а залежно від налаштувань, до Ігрового пристанку та Kuli; опційна трофейна мова використовує Zone of Games. Ці сервіси отримують дані, потрібні для пошуку, зокрема вашу IP-адресу.',
+    local: 'Якщо увімкнено, опційний локальний міст LBK читає локальний каталог і стан встановлених перекладів. Активація промокоду надсилає код і випадковий ідентифікатор профілю до сервісу розробника на Cloudflare.',
+    policy: 'Політика конфіденційності', enabled: 'Бейджі та пошук увімкнено. Оновіть сторінки Steam, щоб застосувати зміни.',
+    disabled: 'Бейджі та пошук вимкнено, доки ви їх не ввімкнете.',
+    enable: 'Увімкнути бейджі', decline: 'Не зараз', revoke: 'Вимкнути бейджі',
+    promo: 'Активація надсилає промокод і випадковий ідентифікатор профілю до сервісу розробника на Cloudflare; для захисту від зловживань він використовує вашу IP-адресу.',
+  },
+};
+let consentEnabled = false;
+let consentEpoch = 0;
+let consentController = new AbortController();
+function renderConsent() {
+  // The disclosure follows the browser UI language, not the badge target language.
+  const copy = /^uk(?:-|$)/i.test(navigator.language || '') ? consentCopy.uk : consentCopy.en;
+  for (const element of document.querySelectorAll('[data-consent-copy]')) {
+    element.textContent = element.id === 'consentStatus' ? copy[consentEnabled ? 'enabled' : 'disabled'] : copy[element.dataset.consentCopy];
+  }
+  for (const id of ['consentEnable', 'consentDecline', 'consentRevoke']) {
+    const element = document.getElementById(id);
+    if (element) element.hidden = id === 'consentRevoke' ? !consentEnabled : consentEnabled;
+  }
+  for (const id of ['checkBridge', 'promoCode', 'promoSubmit']) {
+    const element = document.getElementById(id);
+    if (element) element.disabled = !consentEnabled;
+  }
+  if (!consentEnabled) {
+    const output = document.getElementById('bridgeStatus');
+    if (output) output.textContent = copy.disabled;
+  }
+}
+async function hasConsent(epoch = consentEpoch) {
+  try {
+    const state = await chrome.storage.local.get({ dataConsentVersion: 0 });
+    return consentEnabled && epoch === consentEpoch && state.dataConsentVersion === 1;
+  } catch { return false; }
+}
+function observeConsent(value) {
+  consentEpoch++;
+  consentController.abort();
+  consentController = new AbortController();
+  consentEnabled = value === 1;
+  renderConsent();
+}
+chrome.storage.onChanged?.addListener((changes, area) => {
+  if (area === 'local' && Object.hasOwn(changes, 'dataConsentVersion')) observeConsent(changes.dataConsentVersion.newValue);
+});
+let choicePending = false;
+async function chooseConsent(value) {
+  if (choicePending) return;
+  choicePending = true;
+  // Fail locally closed immediately on revoke; persist only the explicit choice.
+  if (value !== 1) observeConsent(0);
+  try {
+    await chrome.storage.local.set({ dataConsentVersion: value });
+    const state = await chrome.storage.local.get({ dataConsentVersion: 0 });
+    observeConsent(state.dataConsentVersion);
+    if (consentEnabled && currentLang === 'uk' && document.getElementById('showLbk')?.checked) void checkBridge();
+  } catch { observeConsent(0); status.textContent = msg('saveError'); }
+  finally { choicePending = false; }
+}
+document.getElementById('consentEnable')?.addEventListener('click', () => chooseConsent(1));
+document.getElementById('consentDecline')?.addEventListener('click', () => chooseConsent(0));
+document.getElementById('consentRevoke')?.addEventListener('click', () => chooseConsent(0));
+
 const msg = key => (messages[currentLang] || messages.en)[key];
 function translateOptions(code) {
   const lang = resolveLanguage(code, navigator.language);
@@ -1060,6 +1136,7 @@ function translateOptions(code) {
   if (heroFlag) heroFlag.src = `flags/${SLB_LANGUAGES[lang]?.flag || 'ua'}.svg`;
   if (typeof syncLangPicker === 'function') syncLangPicker(code);
   document.documentElement.lang = lang;
+  renderConsent();
 }
 document.getElementById('version').textContent = `v${chrome.runtime.getManifest().version}`;
 document.getElementById('extensionId').textContent = chrome.runtime.id;
@@ -1203,15 +1280,18 @@ function addLanguages(unlocked) {
 
 async function checkBridge() {
   const output = document.getElementById('bridgeStatus');
+  const epoch = consentEpoch;
+  if (!await hasConsent(epoch)) return;
   output.textContent = msg('bridgeChecking');
   try {
     const result = await chrome.runtime.sendMessage({ type: 'lbk-lookup', id: '730' });
+    if (epoch !== consentEpoch) return;
     output.textContent = result?.error ? msg('bridgeMissing') : result?.installed === false
       ? msg('bridgeNoApp')
       : result?.installed === true && result.catalog === 'available'
         ? msg('bridgeOk') : result?.catalog === 'available'
           ? msg('bridgeUnknown') : msg('bridgeNoCatalog');
-  } catch { output.textContent = msg('bridgeMissing'); }
+  } catch { if (epoch === consentEpoch) output.textContent = msg('bridgeMissing'); }
 }
 
 document.getElementById('checkBridge').addEventListener('click', checkBridge);
@@ -1230,19 +1310,23 @@ function withTimeout(promise, delay = 10000) {
   ]).finally(() => clearTimeout(timer));
 }
 
-async function redeemTrophy(code, claim) {
+async function redeemTrophy(code, claim, epoch) {
+  if (!await hasConsent(epoch)) return { activated: false };
   try {
     const result = await withTimeout(chrome.runtime.sendMessage({ type: 'redeem-trophy', code, claim }));
     if (result && typeof result.activated === 'boolean') return result;
   } catch { /* Some extension hosts do not respond to background messages. */ }
+  if (!await hasConsent(epoch)) return { activated: false };
   const response = await withTimeout(fetch('https://decky-promo.hungryrabbitjam.workers.dev/redeem', {
-    method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ code, claim }),
+    method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ code, claim }), signal: consentController.signal,
   }));
   return { activated: response.ok && (await withTimeout(response.json())).activated === true };
 }
 
 document.getElementById('promoForm').addEventListener('submit', async event => {
   event.preventDefault();
+  const epoch = consentEpoch;
+  if (!await hasConsent(epoch)) return;
   const input = document.getElementById('promoCode');
   const button = document.getElementById('promoSubmit');
   const code = input.value.trim();
@@ -1251,11 +1335,13 @@ document.getElementById('promoForm').addEventListener('submit', async event => {
   promoStatus.textContent = msg('checking');
   try {
     let { trophyClaim } = await withTimeout(chrome.storage.local.get({ trophyClaim: '' }));
+    if (!await hasConsent(epoch)) return;
     if (!trophyClaim) {
       trophyClaim = btoa(String.fromCharCode(...crypto.getRandomValues(new Uint8Array(24)))).replace(/\+/g, '-').replace(/\//g, '_');
       await withTimeout(chrome.storage.local.set({ trophyClaim }));
     }
-    const result = await redeemTrophy(code, trophyClaim);
+    const result = await redeemTrophy(code, trophyClaim, epoch);
+    if (!await hasConsent(epoch)) return;
     if (!result?.activated) throw new Error('Activation failed');
     await withTimeout(chrome.storage.local.set({ trophyUnlocked: true }));
     const selected = languageSelect.value;
@@ -1267,13 +1353,15 @@ document.getElementById('promoForm').addEventListener('submit', async event => {
     promoLocked.hidden = true;
     promoActivated.hidden = false;
     promoStatus.textContent = '';
-  } catch { promoStatus.textContent = msg('failure'); }
-  finally { button.disabled = false; }
+  } catch { if (epoch === consentEpoch) promoStatus.textContent = msg('failure'); }
+  finally { button.disabled = !consentEnabled; }
 });
 
 (async () => {
   try {
+    const observed = consentEpoch;
     const settings = await chrome.storage.local.get(defaults);
+    if (observed === consentEpoch) observeConsent(settings.dataConsentVersion);
     if (typeof location !== 'undefined' && (location.hash === '#steam-setup' || location.hash === '#bridge-setup')) {
       switchTab('steam');
       const targetEl = document.getElementById(location.hash.slice(1));
@@ -1290,7 +1378,7 @@ document.getElementById('promoForm').addEventListener('submit', async event => {
       if (lbkSetupInfo) lbkSetupInfo.hidden = !document.getElementById('showLbk')?.checked;
     };
     for (const [key, value] of Object.entries(settings)) {
-      if (key === 'trophyUnlocked') continue;
+      if (key === 'trophyUnlocked' || key === 'dataConsentVersion') continue;
       const input = document.getElementById(key);
       if (input.type === 'checkbox') input.checked = value;
       else {
@@ -1312,6 +1400,6 @@ document.getElementById('promoForm').addEventListener('submit', async event => {
       });
     }
     syncLbkSetupVisibility();
-    if (currentLang === 'uk' && settings.showLbk) await checkBridge();
+    if (consentEnabled && currentLang === 'uk' && settings.showLbk) await checkBridge();
   } catch { status.textContent = msg('loadError'); }
 })();

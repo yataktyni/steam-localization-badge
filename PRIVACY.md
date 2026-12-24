@@ -6,6 +6,8 @@ Steam Localization Badge is developed by Yataktyni. It displays language support
 
 ## Information used by the extension
 
+In the browser extension (v0.5.1 and later), badge processing, service lookups, the optional native LBK bridge and promo redemption remain off until you explicitly choose **Enable badges** in Options. You can choose **Not now** or **Disable badges** at any time; this stops new lookups and clears temporary badge caches without deleting your preferences. Refresh Steam pages after enabling again. Existing native-host installation and already redeemed codes are not automatically removed.
+
 The extension reads information on supported Steam Store and Steam Community pages, including game names, game identifiers and page URLs, to display badges. It may also read supported Steam client library pages when run in a compatible environment. Settings, the chosen language and optional promotion activation information are stored in the browser's extension storage. Temporary results may be cached in memory. The extension does not need access to your Steam password or payment information.
 
 ## Requests to other services

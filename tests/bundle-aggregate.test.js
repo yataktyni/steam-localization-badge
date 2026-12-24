@@ -10,8 +10,8 @@ async function check(route, responses, bundleItems = [{m_rgIncludedAppIDs:[1]}, 
   const img = { isConnected: true, parentElement: target, currentSrc:'https://shared.fastly.steamstatic.com/store_item_assets/steam/bundles/99682/header.jpg', matches: () => true, getBoundingClientRect: target.getBoundingClientRect };
   const requested = [];
   const context = {
-    URL, location: {pathname: route, href:`https://store.steampowered.com${route}`}, setTimeout, clearTimeout,
-    chrome: {storage: {local: {get: async defaults => defaults}}, runtime: {sendMessage: async message => {
+    AbortController, URL, location: {pathname: route, href:`https://store.steampowered.com${route}`}, setTimeout, clearTimeout,
+    chrome: {storage: {local: {get: async defaults => ({ ...defaults, dataConsentVersion: 1 })}}, runtime: {sendMessage: async message => {
       if (message.type === 'steam-languages') { requested.push(message.id); return responses[message.id]; }
       if (message.type === 'lbk-lookup') return community.lbk?.[message.id] || {error:'host_unavailable'};
       if (message.type === 'find-kuli') return community.kuli?.[message.name] || {result:null};

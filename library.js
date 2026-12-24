@@ -1,8 +1,37 @@
 // Experimental Steam library cover matching, adapted from decky-lang-badge ThumbnailPatch.ts at 5ea78967df527934c1d2381bdcda55f47ce32ffe.
 (async () => {
+  // Versioned affirmative consent. Existing installations also start disabled.
+  let consentActive = false;
+  let consentChanged = false;
+  let consentCleanup = () => {};
+  const consentAbort = new AbortController();
+  chrome.storage.onChanged?.addListener((changes, area) => {
+    if (area !== 'local' || !Object.hasOwn(changes, 'dataConsentVersion')) return;
+    consentChanged = true;
+    if (changes.dataConsentVersion.newValue !== 1) {
+      consentActive = false;
+      consentAbort.abort();
+      consentCleanup();
+    }
+  });
+  try {
+    const state = await chrome.storage.local.get({ dataConsentVersion: 0 });
+    if (consentChanged || state.dataConsentVersion !== 1) return;
+    consentActive = true;
+  } catch { return; }
+  // Recheck persisted consent before each data-bearing message. Re-enable by refreshing.
+  async function consentMessage(message) {
+    if (!consentActive) return { error: 'consent_required' };
+    try {
+      const state = await chrome.storage.local.get({ dataConsentVersion: 0 });
+      if (!consentActive || state.dataConsentVersion !== 1) return { error: 'consent_required' };
+    } catch { return { error: 'consent_required' }; }
+    const result = await chrome.runtime.sendMessage(message);
+    return consentActive ? result : { error: 'consent_required' };
+  }
   if (typeof window !== 'undefined' && (window.PLUGIN_LIST?.['steam-localization-badge'] || (typeof document !== 'undefined' && document.documentElement?.dataset?.slbMillennium))) return;
   const settings = await chrome.storage.local.get({ showTiles: true, showLbk: true, enableKuli: true, tilePosition: 'top-right', targetLanguage: 'uk', trophyUnlocked: false });
-  if (!settings.showTiles) return;
+  if (!consentActive || !settings.showTiles) return;
   const languageCode = resolveLanguage(settings.targetLanguage === 'ru' && !settings.trophyUnlocked ? 'uk' : settings.targetLanguage, typeof navigator === 'undefined' ? '' : navigator.language);
   const language = SLB_LANGUAGES[languageCode];
   const attached = new Map();
@@ -28,7 +57,7 @@
   }
 
   function apply(card, id) {
-    if (!card.isConnected || attached.get(card) !== id) return;
+    if (!consentActive || !card.isConnected || attached.get(card) !== id) return;
     card.querySelector('.steam-localization-tile')?.remove();
     const entry = results.has(id) ? results.get(id) : pending.has(id) ? { status: 'pending', suffix: '' } : null;
     if (!entry) return;
@@ -49,6 +78,7 @@
   }
 
   function processQueue() {
+    if (!consentActive) return;
     timer = undefined;
     if (Date.now() < pausedUntil) {
       timer = setTimeout(processQueue, pausedUntil - Date.now());
@@ -64,10 +94,10 @@
       (async () => {
         try {
           const lbkPromise = languageCode === 'uk' && settings.showLbk && !hostUnavailable
-            ? chrome.runtime.sendMessage({ type: 'lbk-lookup', id }).catch(() => ({ error: 'host_unavailable' })) : null;
+            ? consentMessage({ type: 'lbk-lookup', id }).catch(() => ({ error: 'host_unavailable' })) : null;
           const remotePromise = languageCode === 'uk' && (settings.enableKuli || settings.showLbk)
-            ? chrome.runtime.sendMessage({ type: 'prystanok-lookup', id }).catch(() => null) : Promise.resolve(null);
-          const steam = await chrome.runtime.sendMessage({ type: 'steam-languages', id, language: languageCode }).catch(() => null);
+            ? consentMessage({ type: 'prystanok-lookup', id }).catch(() => null) : Promise.resolve(null);
+          const steam = await consentMessage({ type: 'steam-languages', id, language: languageCode }).catch(() => null);
           const remote = await remotePromise;
           if (steam?.rateLimited) {
             queue.unshift(id);
@@ -96,16 +126,17 @@
           }
           if (typeof steam?.official !== 'boolean' && !resolved) throw new Error('Steam unavailable');
           if (!resolved && languageCode === 'ru') {
-            const trophy = await chrome.runtime.sendMessage({ type: 'trophy-lookup', id, name: steam.name });
+            const trophy = await consentMessage({ type: 'trophy-lookup', id, name: steam.name });
             if (!trophy || trophy.error) throw new Error('Catalog unavailable');
             if (trophy.url) resolved = { status: 'community', suffix: '' };
           }
           if (!resolved && languageCode === 'uk' && settings.enableKuli && typeof steam.name === 'string' && steam.name.trim()) {
             const kuli = remote?.kuliUrl ? { result: { status: remote.kuliStatus, url: remote.kuliUrl } }
-              : await chrome.runtime.sendMessage({ type: 'find-kuli', name: steam.name });
+              : await consentMessage({ type: 'find-kuli', name: steam.name });
             if (!kuli || kuli.error) throw new Error('Kuli unavailable');
             if (kuli.result?.status) resolved = { status: kuli.result.status, suffix: '' };
           }
+          if (!consentActive) return;
           results.set(id, resolved);
           pending.delete(id);
           for (const [card, cardId] of attached) if (cardId === id) apply(card, id);
@@ -121,6 +152,7 @@
   }
 
   const visible = new IntersectionObserver(entries => {
+    if (!consentActive) return;
     for (const entry of entries) {
       const card = entry.target;
       if (!entry.isIntersecting) { visibleCards.delete(card); continue; }
@@ -138,6 +170,7 @@
   });
 
   function scan() {
+    if (!consentActive) return;
     for (const [card, id] of attached) {
       if (!card.isConnected || appId(card) !== id) {
         visible.unobserve(card);
@@ -162,11 +195,24 @@
       visible.observe(card);
     });
   }
-  new MutationObserver(mutations => {
+  const observer = new MutationObserver(mutations => {
+    if (!consentActive) return;
     if (mutations.some(mutation => [...mutation.addedNodes].some(node => node.nodeType === 1 && !node.classList.contains('steam-localization-tile')))) {
       clearTimeout(scanTimer);
       scanTimer = setTimeout(scan, 200);
     }
-  }).observe(document.body, { childList: true, subtree: true });
-  scan();
+  });
+  observer.observe(document.body, { childList: true, subtree: true });
+  consentCleanup = () => {
+    observer.disconnect?.(); visible.disconnect?.(); clearTimeout(timer); clearTimeout(scanTimer);
+    for (const card of attached.keys()) {
+      card.querySelector('.steam-localization-tile')?.remove();
+      if (card.dataset.localizationOriginalPosition !== undefined) {
+        card.style.position = card.dataset.localizationOriginalPosition;
+        delete card.dataset.localizationOriginalPosition;
+      }
+    }
+    attached.clear(); results.clear(); pending.clear(); visibleCards.clear(); queue.length = 0;
+  };
+  if (consentActive) scan();
 })();

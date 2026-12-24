@@ -1,8 +1,37 @@
 // Adapted from decky-lang-badge src/patches/StoreTiles.ts at 5ea78967df527934c1d2381bdcda55f47ce32ffe (GPL-3.0-only).
 (async () => {
+  // Versioned affirmative consent. Existing installations also start disabled.
+  let consentActive = false;
+  let consentChanged = false;
+  let consentCleanup = () => {};
+  const consentAbort = new AbortController();
+  chrome.storage.onChanged?.addListener((changes, area) => {
+    if (area !== 'local' || !Object.hasOwn(changes, 'dataConsentVersion')) return;
+    consentChanged = true;
+    if (changes.dataConsentVersion.newValue !== 1) {
+      consentActive = false;
+      consentAbort.abort();
+      consentCleanup();
+    }
+  });
+  try {
+    const state = await chrome.storage.local.get({ dataConsentVersion: 0 });
+    if (consentChanged || state.dataConsentVersion !== 1) return;
+    consentActive = true;
+  } catch { return; }
+  // Recheck persisted consent before each data-bearing message. Re-enable by refreshing.
+  async function consentMessage(message) {
+    if (!consentActive) return { error: 'consent_required' };
+    try {
+      const state = await chrome.storage.local.get({ dataConsentVersion: 0 });
+      if (!consentActive || state.dataConsentVersion !== 1) return { error: 'consent_required' };
+    } catch { return { error: 'consent_required' }; }
+    const result = await chrome.runtime.sendMessage(message);
+    return consentActive ? result : { error: 'consent_required' };
+  }
   if (typeof window !== 'undefined' && (window.PLUGIN_LIST?.['steam-localization-badge'] || (typeof document !== 'undefined' && document.documentElement?.dataset?.slbMillennium))) return;
   const settings = await chrome.storage.local.get({ showTiles: true, enableKuli: true, showLbk: true, tilePosition: 'top-right', targetLanguage: 'uk', trophyUnlocked: false });
-  if (!settings.showTiles) return;
+  if (!consentActive || !settings.showTiles) return;
   const languageCode = resolveLanguage(settings.targetLanguage === 'ru' && !settings.trophyUnlocked ? 'uk' : settings.targetLanguage, typeof navigator === 'undefined' ? '' : navigator.language);
   const language = SLB_LANGUAGES[languageCode];
   const attached = new Map();
@@ -70,6 +99,7 @@
     }
   }
   function apply(tile, id) {
+    if (!consentActive) return;
     if (!tile.isConnected || attached.get(tile) !== id) return;
     const target = getBadgeTarget(tile);
     target.querySelector?.(':scope > .steam-localization-tile')?.remove();
@@ -133,6 +163,7 @@
   }
 
   function processQueue() {
+    if (!consentActive) return;
     timer = undefined;
     if (Date.now() < pausedUntil) {
       timer = setTimeout(processQueue, pausedUntil - Date.now());
@@ -148,10 +179,10 @@
       (async () => {
         try {
           const lbkPromise = languageCode === 'uk' && settings.showLbk && !lbkUnavailable
-            ? chrome.runtime.sendMessage({ type: 'lbk-lookup', id }).catch(() => ({ error: 'host_unavailable' })) : null;
+            ? consentMessage({ type: 'lbk-lookup', id }).catch(() => ({ error: 'host_unavailable' })) : null;
           const remotePromise = languageCode === 'uk' && (settings.enableKuli || settings.showLbk)
-            ? chrome.runtime.sendMessage({ type: 'prystanok-lookup', id }).catch(() => null) : Promise.resolve(null);
-          const response = await chrome.runtime.sendMessage({ type: 'steam-languages', id, language: languageCode }).catch(() => null);
+            ? consentMessage({ type: 'prystanok-lookup', id }).catch(() => null) : Promise.resolve(null);
+          const response = await consentMessage({ type: 'steam-languages', id, language: languageCode }).catch(() => null);
           const remote = await remotePromise;
           if (response?.rateLimited) {
             queue.unshift({ id, key });
@@ -182,16 +213,17 @@
             }
             if (typeof response?.official !== 'boolean' && !resolved) throw new Error('Steam unavailable');
             if (!resolved && languageCode === 'ru') {
-              const trophy = await chrome.runtime.sendMessage({ type: 'trophy-lookup', id, name: response.name });
+              const trophy = await consentMessage({ type: 'trophy-lookup', id, name: response.name });
               if (!trophy || trophy.error) throw new Error('Catalog unavailable');
               if (trophy.url) resolved = { status: 'community', suffix: '' };
             }
             if (!resolved && languageCode === 'uk' && settings.enableKuli && typeof response.name === 'string' && response.name.trim()) {
               const kuli = remote?.kuliUrl ? { result: { status: remote.kuliStatus, url: remote.kuliUrl } }
-                : await chrome.runtime.sendMessage({ type: 'find-kuli', name: response.name });
+                : await consentMessage({ type: 'find-kuli', name: response.name });
               if (kuli?.error || !kuli) throw new Error('Kuli unavailable');
               if (kuli.result?.status) resolved = { status: kuli.result.status, suffix: '' };
             }
+            if (!consentActive) return;
             results.set(key, resolved);
             for (const [tile, tileId] of attached) if (tileId === id && resultKey(tile, id) === key) apply(tile, id);
             pending.delete(key);
@@ -208,6 +240,7 @@
   }
 
   const visible = new IntersectionObserver(entries => {
+    if (!consentActive) return;
     for (const entry of entries) {
       const tile = entry.target;
       if (!entry.isIntersecting) { visibleCards.delete(tile); continue; }
@@ -277,9 +310,13 @@
     } catch { return null; }
   }
   async function bundleHasLanguage(id) {
-    const response = await fetch(`/bundle/${id}/`, { credentials: 'same-origin' });
+    const state = await chrome.storage.local.get({ dataConsentVersion: 0 });
+    if (!consentActive || state.dataConsentVersion !== 1) throw new Error('Consent required');
+    const response = await fetch(`/bundle/${id}/`, { credentials: 'same-origin', signal: consentAbort.signal });
     if (!response.ok) throw new Error('Bundle unavailable');
-    const doc = new DOMParser().parseFromString(await response.text(), 'text/html');
+    const html = await response.text();
+    if (!consentActive) throw new Error('Consent revoked');
+    const doc = new DOMParser().parseFromString(html, 'text/html');
     const raw = doc.querySelector('[data-ds-bundle-data]')?.getAttribute('data-ds-bundle-data');
     const items = JSON.parse(raw || 'null')?.m_rgItems;
     if (!Array.isArray(items) || !items.length || items.length > 100 || items.some(item => !Array.isArray(item.m_rgIncludedAppIDs) || !item.m_rgIncludedAppIDs.length)) throw new Error('Incomplete bundle');
@@ -287,17 +324,17 @@
     if (!ids.length || ids.length > 100 || ids.some(app => !/^\d+$/.test(app))) throw new Error('Invalid bundle');
     let community = false;
     for (const app of ids) {
-      const steam = await chrome.runtime.sendMessage({ type: 'steam-languages', id: app, language: languageCode }).catch(() => null);
+      const steam = await consentMessage({ type: 'steam-languages', id: app, language: languageCode }).catch(() => null);
       if (steam?.official === true) continue;
       if (languageCode === 'uk' && settings.showLbk) {
-        const lbk = await chrome.runtime.sendMessage({ type: 'lbk-lookup', id: app }).catch(() => null);
+        const lbk = await consentMessage({ type: 'lbk-lookup', id: app }).catch(() => null);
         if (lbk?.catalog === 'available' && lbk.translations?.length) { community = true; continue; }
       }
       const remote = languageCode === 'uk' && (settings.enableKuli || settings.showLbk)
-        ? await chrome.runtime.sendMessage({ type: 'prystanok-lookup', id: app }).catch(() => null) : null;
+        ? await consentMessage({ type: 'prystanok-lookup', id: app }).catch(() => null) : null;
       if (settings.showLbk && remote?.lbkUrl) { community = true; continue; }
       if (languageCode === 'uk' && settings.enableKuli && steam?.name) {
-        const kuli = remote?.kuliUrl ? { result: { status: remote.kuliStatus } } : await chrome.runtime.sendMessage({ type: 'find-kuli', name: steam.name }).catch(() => null);
+        const kuli = remote?.kuliUrl ? { result: { status: remote.kuliStatus } } : await consentMessage({ type: 'find-kuli', name: steam.name }).catch(() => null);
         if (kuli?.result?.status === 'official') continue;
         if (kuli?.result?.status === 'community') { community = true; continue; }
       }
@@ -306,6 +343,7 @@
     return community ? 'community' : 'official';
   }
   function scanBundles() {
+    if (!consentActive) return;
     if (!/^\/(?:cart|bundle)(?:\/|$)/.test(location.pathname || '')) return;
     const images = document.querySelectorAll('img.package_header, img[src*="/bundles/"]');
     for (const [img, entry] of bundleCovers) {
@@ -326,7 +364,7 @@
         bundleChecks.set(id, promise);
       }
       bundleChecks.get(id).then(supported => {
-        if (!supported || !img.isConnected || bundleCovers.get(img) !== entry || bundleIdForImage(img) !== id) return;
+        if (!consentActive || !supported || !img.isConnected || bundleCovers.get(img) !== entry || bundleIdForImage(img) !== id) return;
         ensureTargetRelative(target);
         const badge = document.createElement('span');
         badge.className = 'steam-localization-tile';
@@ -349,6 +387,7 @@
     });
   }
   function scan() {
+    if (!consentActive) return;
     scanBundles();
     for (const [tile, id] of attached) {
       if (!tile.isConnected || appId(tile) !== id) restore(tile);
@@ -377,6 +416,7 @@
     });
   }
   const observer = new MutationObserver(mutations => {
+    if (!consentActive) return;
     if (mutations.some(mutation => (mutation.type === 'attributes' && !mutation.target?.classList?.contains('steam-localization-tile')) || [...mutation.addedNodes].some(node =>
       node.nodeType === 1 && !node.classList.contains('steam-localization-tile')))) {
       clearTimeout(scanTimer);
@@ -384,5 +424,18 @@
     }
   });
   observer.observe(document.body, { childList: true, subtree: true, attributes: true, attributeFilter: ['href', 'src', 'style', 'class', 'data-ds-appid'] });
-  scan();
+  consentCleanup = () => {
+    observer.disconnect?.(); visible.disconnect?.(); clearTimeout(timer); clearTimeout(scanTimer);
+    for (const tile of [...attached.keys()]) restore(tile);
+    for (const entry of bundleCovers.values()) {
+      entry.badge?.remove();
+      if (entry.target?.dataset?.localizationOriginalPosition !== undefined) {
+        entry.target.style.position = entry.target.dataset.localizationOriginalPosition;
+        delete entry.target.dataset.localizationOriginalPosition;
+      }
+    }
+    attached.clear(); results.clear(); pending.clear(); visibleCards.clear();
+    bundleChecks.clear(); bundleCovers.clear(); queue.length = 0;
+  };
+  if (consentActive) scan();
 })();

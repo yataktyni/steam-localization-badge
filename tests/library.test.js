@@ -13,8 +13,8 @@ async function setup(src, hasVideo = false) {
     querySelectorAll: () => [{ src }],
     appendChild(badge) { this.badge = badge; },
   };
-  vm.runInNewContext(source, {
-    chrome: { storage: { local: { get: async defaults => defaults } }, runtime: { sendMessage: async message => {
+  vm.runInNewContext(source, { AbortController,
+    chrome: { storage: { local: { get: async defaults => ({ ...defaults, dataConsentVersion: 1 }) } }, runtime: { sendMessage: async message => {
       requests.push(message);
       return { official: true };
     } } },
@@ -53,8 +53,8 @@ test('library tile shows confirmed LBK translation when Steam metadata fails', a
     querySelectorAll: () => [{ src: 'https://shared.fastly.steamstatic.com/store_item_assets/steam/apps/490110/library_600x900.jpg' }],
     appendChild(badge) { this.badge = badge; },
   };
-  vm.runInNewContext(source, {
-    chrome: { storage: { local: { get: async defaults => defaults } }, runtime: { sendMessage: async message => {
+  vm.runInNewContext(source, { AbortController,
+    chrome: { storage: { local: { get: async defaults => ({ ...defaults, dataConsentVersion: 1 }) } }, runtime: { sendMessage: async message => {
       if (message.type === 'steam-languages') throw new Error('offline');
       if (message.type === 'lbk-lookup') return { catalog: 'available', translations: [{ slug: 'game', team: 'Team' }] };
       throw new Error('Unexpected request');

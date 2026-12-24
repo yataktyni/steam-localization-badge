@@ -10,9 +10,9 @@ test('loads settings and saves the changed field', async () => {
   }]));
   for (const id of ['status','version','extensionId','promoStatus','bridgeStatus','checkBridge','copySetup','copyStatus','promoForm','promoCode','promoSubmit','promoLocked','promoActivated','ukrainianSources','communityResources','communityLinks','openSteamSetup','steam-setup','bridge-setup','panelDisplay','panelSteam','panelInfo']) controls[id] = { addEventListener(_, fn) { this.change = fn; }, appendChild() {} };
   let saved, copied;
-  vm.runInNewContext(fs.readFileSync('languages.js', 'utf8') + '\n' + fs.readFileSync('translations.js', 'utf8') + '\n' + fs.readFileSync('options.js', 'utf8'), {
+  vm.runInNewContext(fs.readFileSync('languages.js', 'utf8') + '\n' + fs.readFileSync('translations.js', 'utf8') + '\n' + fs.readFileSync('options.js', 'utf8'), { AbortController,
     document: { getElementById: id => controls[id], createElement: () => ({}), querySelectorAll: () => [], documentElement: {} }, navigator: { language: 'uk', clipboard: { writeText: async value => { copied = value; } } },
-    chrome: { runtime: { id: 'a'.repeat(32), getManifest: () => ({ version: '0.2.0' }), sendMessage: async () => ({ error: true }) }, storage: { local: { get: async defaults => ({ ...defaults, showTiles: false }), set: async value => { saved = value; } } } },
+    chrome: { runtime: { id: 'a'.repeat(32), getManifest: () => ({ version: '0.2.0' }), sendMessage: async () => ({ error: true }) }, storage: { local: { get: async defaults => ({ ...defaults, dataConsentVersion: 1, showTiles: false }), set: async value => { saved = value; } } } },
   });
   await new Promise(resolve => setImmediate(resolve));
   controls.openSteamSetup.change({ preventDefault() {} });
@@ -42,8 +42,8 @@ test('promo activation falls back when extension host does not answer', async ()
   let count = 0;
   let fetchCalls = 0;
   const context = {
-    document: { getElementById: id => controls[id], createElement: () => ({}), querySelectorAll: () => [], documentElement: {} }, navigator: { language: 'uk' },
-    chrome: { runtime: { getManifest: () => ({ version: '0.2.5' }), sendMessage: message => message.type === 'redeem-trophy' ? new Promise(() => {}) : Promise.resolve({ error: true }) }, storage: { local: { get: async defaults => defaults, set: async value => saved.push(value) } } },
+    AbortController, document: { getElementById: id => controls[id], createElement: () => ({}), querySelectorAll: () => [], documentElement: {} }, navigator: { language: 'uk' },
+    chrome: { runtime: { getManifest: () => ({ version: '0.2.5' }), sendMessage: message => message.type === 'redeem-trophy' ? new Promise(() => {}) : Promise.resolve({ error: true }) }, storage: { local: { get: async defaults => ({ ...defaults, dataConsentVersion: 1 }), set: async value => saved.push(value) } } },
     crypto: { getRandomValues: bytes => bytes }, btoa: value => Buffer.from(value, 'binary').toString('base64'),
     setTimeout: (callback, delay) => { if (++count === 3) { queueMicrotask(callback); return 0; } return setTimeout(callback, delay); }, clearTimeout,
     fetch: async (_url, options) => { fetchCalls++; assert.equal(JSON.parse(options.body).code, 'a'.repeat(32)); return { ok: true, json: async () => ({ activated: true }) }; },
@@ -99,8 +99,8 @@ test('promo activation stops waiting when both message and direct request hang',
   let count = 0;
   let fetchCalls = 0;
   const context = {
-    document: { getElementById: id => controls[id], createElement: () => ({}), querySelectorAll: () => [], documentElement: {} }, navigator: { language: 'uk' },
-    chrome: { runtime: { getManifest: () => ({ version: '0.2.5' }), sendMessage: message => message.type === 'redeem-trophy' ? new Promise(() => {}) : Promise.resolve({ error: true }) }, storage: { local: { get: async defaults => defaults, set: async () => {} } } },
+    AbortController, document: { getElementById: id => controls[id], createElement: () => ({}), querySelectorAll: () => [], documentElement: {} }, navigator: { language: 'uk' },
+    chrome: { runtime: { getManifest: () => ({ version: '0.2.5' }), sendMessage: message => message.type === 'redeem-trophy' ? new Promise(() => {}) : Promise.resolve({ error: true }) }, storage: { local: { get: async defaults => ({ ...defaults, dataConsentVersion: 1 }), set: async () => {} } } },
     crypto: { getRandomValues: bytes => bytes }, btoa: value => Buffer.from(value, 'binary').toString('base64'),
     setTimeout: (callback, delay) => { if (++count === 3 || count === 4) { queueMicrotask(callback); return 0; } return setTimeout(callback, delay); }, clearTimeout, fetch: () => { fetchCalls++; return new Promise(() => {}); },
   };
@@ -119,8 +119,8 @@ test('trophy settings use trophy-language copy instead of English', async () => 
   for (const id of ['status','version','extensionId','promoStatus','bridgeStatus','checkBridge','copySetup','copyStatus','promoForm','promoCode','promoSubmit','promoLocked','promoActivated','ukrainianSources','communityResources','communityLinks']) controls[id] = { addEventListener(_, fn) { this.change = fn; }, appendChild() {} };
   const copy = [{ dataset: { copy: 'tabDisplay' }, textContent: 'Відображення' }, { dataset: { copy: 'setupPython' }, textContent: 'Встановіть Python' }];
   const context = {
-    document: { getElementById: id => controls[id], createElement: () => ({}), querySelectorAll: selector => selector === '[data-copy]' ? copy : [], documentElement: {} }, navigator: { language: 'uk' },
-    chrome: { runtime: { getManifest: () => ({ version: '0.2.5' }), sendMessage: async () => ({ error: true }) }, storage: { local: { get: async defaults => ({ ...defaults, targetLanguage: 'ru', trophyUnlocked: true }), set: async () => {} } } },
+    AbortController, document: { getElementById: id => controls[id], createElement: () => ({}), querySelectorAll: selector => selector === '[data-copy]' ? copy : [], documentElement: {} }, navigator: { language: 'uk' },
+    chrome: { runtime: { getManifest: () => ({ version: '0.2.5' }), sendMessage: async () => ({ error: true }) }, storage: { local: { get: async defaults => ({ ...defaults, dataConsentVersion: 1, targetLanguage: 'ru', trophyUnlocked: true }), set: async () => {} } } },
   };
   vm.runInNewContext(fs.readFileSync('languages.js', 'utf8') + '\n' + fs.readFileSync('translations.js', 'utf8') + '\n' + fs.readFileSync('options.js', 'utf8'), context);
   await new Promise(resolve => setImmediate(resolve));
@@ -148,8 +148,8 @@ test('reopening settings keeps the promo form hidden and displays unlocked statu
   }]));
   for (const id of ['status','version','extensionId','promoStatus','bridgeStatus','checkBridge','copySetup','copyStatus','promoForm','promoCode','promoSubmit','promoLocked','promoActivated','ukrainianSources','communityResources','communityLinks']) controls[id] = { addEventListener(_, fn) { this.change = fn; }, appendChild() {} };
   const context = {
-    document: { getElementById: id => controls[id], createElement: () => ({}), querySelectorAll: () => [], documentElement: {} }, navigator: { language: 'uk' },
-    chrome: { runtime: { getManifest: () => ({ version: '0.2.6' }), sendMessage: async () => ({ error: true }) }, storage: { local: { get: async defaults => ({ ...defaults, targetLanguage: 'ru', trophyUnlocked: true }), set: async () => {} } } },
+    AbortController, document: { getElementById: id => controls[id], createElement: () => ({}), querySelectorAll: () => [], documentElement: {} }, navigator: { language: 'uk' },
+    chrome: { runtime: { getManifest: () => ({ version: '0.2.6' }), sendMessage: async () => ({ error: true }) }, storage: { local: { get: async defaults => ({ ...defaults, dataConsentVersion: 1, targetLanguage: 'ru', trophyUnlocked: true }), set: async () => {} } } },
   };
   vm.runInNewContext(fs.readFileSync('languages.js', 'utf8') + '\n' + fs.readFileSync('translations.js', 'utf8') + '\n' + fs.readFileSync('options.js', 'utf8'), context);
   await new Promise(resolve => setImmediate(resolve));
@@ -167,8 +167,8 @@ test('Ukrainian source settings follow selected or detected language without los
     const saved = { targetLanguage: target, trophyUnlocked: true, enableKuli: false, showLbk: true };
     const calls = [];
     const context = {
-      document: { getElementById: id => controls[id], createElement: () => ({}), querySelectorAll: () => [], documentElement: {} }, navigator: { language: locale },
-      chrome: { runtime: { getManifest: () => ({ version: '0.2.8' }), sendMessage: async message => { calls.push(message.type); return { error: true }; } }, storage: { local: { get: async defaults => ({ ...defaults, ...saved }), set: async value => Object.assign(saved, value) } } },
+      AbortController, document: { getElementById: id => controls[id], createElement: () => ({}), querySelectorAll: () => [], documentElement: {} }, navigator: { language: locale },
+      chrome: { runtime: { getManifest: () => ({ version: '0.2.8' }), sendMessage: async message => { calls.push(message.type); return { error: true }; } }, storage: { local: { get: async defaults => ({ ...defaults, dataConsentVersion: 1, ...saved }), set: async value => Object.assign(saved, value) } } },
     };
     vm.runInNewContext(fs.readFileSync('languages.js', 'utf8') + '\n' + fs.readFileSync('translations.js', 'utf8') + '\n' + fs.readFileSync('options.js', 'utf8'), context);
     await new Promise(resolve => setImmediate(resolve));
@@ -179,6 +179,7 @@ test('Ukrainian source settings follow selected or detected language without los
   assert.equal(manual.calls.includes('lbk-lookup'), false);
   manual.controls.targetLanguage.value = 'uk';
   await manual.controls.targetLanguage.change();
+  await new Promise(resolve => setImmediate(resolve));
   assert.equal(manual.controls.ukrainianSources.hidden, false);
   assert.equal(manual.controls.enableKuli.checked, false);
   assert.equal(manual.controls.showLbk.checked, true);
@@ -202,8 +203,8 @@ test('language-specific community links follow the selected language', async () 
   const links = [];
   controls.communityLinks.appendChild = link => links.push(link);
   const context = {
-    document: { getElementById: id => controls[id], createElement: () => ({}), querySelectorAll: () => [], documentElement: {} }, navigator: { language: 'de' },
-    chrome: { runtime: { getManifest: () => ({ version: '0.2.9' }), sendMessage: async () => ({ error: true }) }, storage: { local: { get: async defaults => ({ ...defaults, targetLanguage: 'de' }), set: async () => {} } } },
+    AbortController, document: { getElementById: id => controls[id], createElement: () => ({}), querySelectorAll: () => [], documentElement: {} }, navigator: { language: 'de' },
+    chrome: { runtime: { getManifest: () => ({ version: '0.2.9' }), sendMessage: async () => ({ error: true }) }, storage: { local: { get: async defaults => ({ ...defaults, dataConsentVersion: 1, targetLanguage: 'de' }), set: async () => {} } } },
   };
   vm.runInNewContext(fs.readFileSync('languages.js', 'utf8') + '\n' + fs.readFileSync('translations.js', 'utf8') + '\n' + fs.readFileSync('options.js', 'utf8'), context);
   await new Promise(resolve => setImmediate(resolve));
@@ -235,7 +236,7 @@ test('options tabs hide inactive grid/stack panels via CSS and toggle aria-selec
     focus() { this.focused = true; },
     addEventListener(type, fn) { this.handlers[type] = fn; },
   }));
-  vm.runInNewContext(fs.readFileSync('languages.js', 'utf8') + '\n' + fs.readFileSync('translations.js', 'utf8') + '\n' + fs.readFileSync('options.js', 'utf8'), {
+  vm.runInNewContext(fs.readFileSync('languages.js', 'utf8') + '\n' + fs.readFileSync('translations.js', 'utf8') + '\n' + fs.readFileSync('options.js', 'utf8'), { AbortController,
     document: {
       getElementById: id => controls[id],
       createElement: () => ({}),
@@ -245,7 +246,7 @@ test('options tabs hide inactive grid/stack panels via CSS and toggle aria-selec
     navigator: { language: 'uk' },
     chrome: {
       runtime: { id: 'a'.repeat(32), getManifest: () => ({ version: '0.3.1' }), sendMessage: async () => ({ error: true }) },
-      storage: { local: { get: async defaults => defaults, set: async () => {} } },
+      storage: { local: { get: async defaults => ({ ...defaults, dataConsentVersion: 1 }), set: async () => {} } },
     },
   });
   await new Promise(resolve => setImmediate(resolve));
@@ -284,7 +285,7 @@ test('switching language updates header copy, tabs, hero flag, and custom langua
     { dataset: { copy: 'tabSteam' }, textContent: '' },
     { dataset: { copy: 'tabInfo' }, textContent: '' },
   ];
-  vm.runInNewContext(fs.readFileSync('languages.js', 'utf8') + '\n' + fs.readFileSync('translations.js', 'utf8') + '\n' + fs.readFileSync('options.js', 'utf8'), {
+  vm.runInNewContext(fs.readFileSync('languages.js', 'utf8') + '\n' + fs.readFileSync('translations.js', 'utf8') + '\n' + fs.readFileSync('options.js', 'utf8'), { AbortController,
     document: {
       getElementById: id => controls[id],
       createElement: tag => ({ tag, dataset: {}, children: [], setAttribute() {}, addEventListener() {}, appendChild(c) { this.children.push(c); this.lastChild = c; } }),
@@ -295,7 +296,7 @@ test('switching language updates header copy, tabs, hero flag, and custom langua
     navigator: { language: 'uk' },
     chrome: {
       runtime: { id: 'a'.repeat(32), getManifest: () => ({ version: '0.3.3' }), sendMessage: async () => ({ error: true }) },
-      storage: { local: { get: async defaults => defaults, set: async () => {} } },
+      storage: { local: { get: async defaults => ({ ...defaults, dataConsentVersion: 1 }), set: async () => {} } },
     },
   });
   await new Promise(resolve => setImmediate(resolve));

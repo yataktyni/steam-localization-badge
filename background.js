@@ -1,5 +1,44 @@
 importScripts('languages.js');
 
+// No data-bearing handler runs before explicit versioned consent. A revoked
+// generation cannot start additional requests or disclose completed responses.
+let consentEpoch = 0;
+let consentController = new AbortController();
+async function hasConsent(epoch) {
+  try {
+    const saved = await chrome.storage.local.get({ dataConsentVersion: 0 });
+    return epoch === consentEpoch && saved.dataConsentVersion === 1;
+  } catch { return false; }
+}
+function guardedListener(types, handler) {
+  chrome.runtime.onMessage.addListener((message, sender, sendResponse) => {
+    if (!types.includes(message?.type)) return;
+    const epoch = consentEpoch;
+    void (async () => {
+      if (!await hasConsent(epoch)) { sendResponse({ error: 'consent_required', activated: false }); return; }
+      let responded = false;
+      const respond = result => {
+        if (responded) return;
+        responded = true;
+        sendResponse(epoch === consentEpoch ? result : { error: 'consent_required', activated: false });
+      };
+      try {
+        const asyncResponse = handler(message, sender, respond, epoch);
+        if (!asyncResponse) respond(undefined);
+      } catch { respond({ error: true, activated: false }); }
+    })();
+    return true;
+  });
+}
+async function consentFetch(epoch, url, options = {}) {
+  if (!await hasConsent(epoch)) throw new Error('Consent required');
+  const signal = options.signal ? AbortSignal.any([options.signal, consentController.signal]) : consentController.signal;
+  const response = await fetch(url, { ...options, signal });
+  if (epoch !== consentEpoch) throw new Error('Consent revoked');
+  return response;
+}
+
+
 // Adapted from decky-lang-badge src/utils.ts at 5ea78967df527934c1d2381bdcda55f47ce32ffe (GPL-3.0-only).
 function slugify(name) {
   return name.replace(/\s*\((Shortcut|Non-Steam|App|Game)\)$/i, "")
@@ -33,8 +72,8 @@ function searchSlug(html, name) {
   return null;
 }
 
-async function kuliPage(slug, name) {
-  const response = await fetch(`https://kuli.com.ua/${slug}`, { signal: AbortSignal.timeout(10000) });
+async function kuliPage(slug, name, epoch) {
+  const response = await consentFetch(epoch, `https://kuli.com.ua/${slug}`, { signal: AbortSignal.timeout(10000) });
   if (response.status === 404) return null;
   if (!response.ok) throw new Error("Kuli request failed");
   const html = await response.text();
@@ -45,36 +84,37 @@ async function kuliPage(slug, name) {
   return normalizeTitle(title.replace(/<[^>]*>/g, ' ')) === normalizeTitle(name) ? { status, url: `https://kuli.com.ua/${slug}` } : null;
 }
 
-async function findKuli(name) {
+async function findKuli(name, epoch) {
   const slug = slugify(name);
   if (slug) {
-    const direct = await kuliPage(slug, name);
+    const direct = await kuliPage(slug, name, epoch);
     if (direct) return direct;
   }
-  const response = await fetch(`https://kuli.com.ua/games?query=${encodeURIComponent(name)}`, { signal: AbortSignal.timeout(10000) });
+  const response = await consentFetch(epoch, `https://kuli.com.ua/games?query=${encodeURIComponent(name)}`, { signal: AbortSignal.timeout(10000) });
   if (!response.ok) throw new Error("Kuli search failed");
   const match = searchSlug(await response.text(), name);
-  return match && match !== slug ? kuliPage(match, name) : null;
+  return match && match !== slug ? kuliPage(match, name, epoch) : null;
 }
 
-chrome.runtime.onMessage.addListener((message, sender, sendResponse) => {
+guardedListener(['find-kuli'], (message, sender, sendResponse, epoch) => {
   if (message?.type !== "find-kuli" || !/^https:\/\/(?:steamloopback\.host\/|steamcommunity\.com\/app\/\d+(?:\/|\?|#|$)|store\.steampowered\.com\/|steamcommunity\.com\/(?:id|profiles)\/[^/]+\/games(?:\/|\?|#|$))/.test(sender.url || "") ||
       typeof message.name !== "string" || !message.name.trim() || message.name.length > 300) return;
-  findKuli(message.name).then(result => sendResponse({ result }), () => sendResponse({ error: true }));
+  findKuli(message.name, epoch).then(result => sendResponse({ result }), () => sendResponse({ error: true }));
   return true;
 });
 
 const prystanokCache = new Map();
 const prystanokPending = new Map();
 let prystanokRetryAfter = 0;
-async function findPrystanok(id) {
+async function findPrystanok(id, epoch) {
   const cached = prystanokCache.get(id);
   if (cached && Date.now() - cached.time < 600000) return cached.value;
   if (Date.now() < prystanokRetryAfter) return null;
   if (prystanokPending.has(id)) return prystanokPending.get(id);
   const request = (async () => {
     try {
-      const response = await fetch(`https://prystanok.com.ua/api/games/steam?appids=${id}`, { signal: AbortSignal.timeout(8000) });
+      const response = await consentFetch(epoch, `https://prystanok.com.ua/api/games/steam?appids=${id}`, { signal: AbortSignal.timeout(8000) });
+      if (epoch !== consentEpoch) return null;
       if (response.status === 429) prystanokRetryAfter = Date.now() + 60000;
       if (!response.ok) return null;
       const game = (await response.json())?.[id];
@@ -91,30 +131,31 @@ async function findPrystanok(id) {
         lbkUrl: usable(lbk) && !descriptor.includes('Planned') ? safeUrl(game.LbkLauncherGame?.Url, 'lbklauncher.com') : null,
         details: [game.LbkLauncherGame?.Descriptor, game.LbkLauncherGame?.Localization].filter(x => typeof x === 'string').join(' | '),
       };
+      if (epoch !== consentEpoch) return null;
       prystanokCache.set(id, { time: Date.now(), value });
       if (prystanokCache.size > 500) prystanokCache.delete(prystanokCache.keys().next().value);
       return value;
     } catch { return null; }
   })();
   prystanokPending.set(id, request);
-  try { return await request; } finally { prystanokPending.delete(id); }
+  try { return await request; } finally { if (prystanokPending.get(id) === request) prystanokPending.delete(id); }
 }
 
 
 const steamCache = new Map();
 const steamPending = new Map();
 
-chrome.runtime.onMessage.addListener((message, sender, sendResponse) => {
+guardedListener(['steam-languages'], (message, sender, sendResponse, epoch) => {
   if (message?.type !== 'steam-languages' || !/^\d{1,12}$/.test(message.id) ||
       !/^https:\/\/(?:store\.steampowered\.com|steamcommunity\.com|steamloopback\.host)\//.test(sender.url || '')) return;
   const key = `${message.id}:${Object.hasOwn(SLB_LANGUAGES, message.language) ? message.language : 'uk'}`;
   const cached = steamCache.get(key);
-  if (cached && Date.now() - cached.time < 600000) { sendResponse(cached.result); return; }
+  if (cached && Date.now() - cached.time < 600000) { sendResponse(cached.result); return true; }
   let pending = steamPending.get(key);
   if (!pending) {
     pending = (async () => {
     try {
-      const response = await fetch(`https://store.steampowered.com/api/appdetails?appids=${message.id}&l=en&filters=basic`, { signal: AbortSignal.timeout(10000) });
+      const response = await consentFetch(epoch, `https://store.steampowered.com/api/appdetails?appids=${message.id}&l=en&filters=basic`, { signal: AbortSignal.timeout(10000) });
       if (response.status === 429) return { rateLimited: true };
       if (!response.ok) throw new Error('Steam request failed');
       const result = (await response.json())[message.id];
@@ -132,17 +173,21 @@ chrome.runtime.onMessage.addListener((message, sender, sendResponse) => {
     })();
     steamPending.set(key, pending);
     pending.then(result => {
-      if (typeof result?.official === 'boolean') steamCache.set(key, { time: Date.now(), result });
-    }).finally(() => steamPending.delete(key));
+      if (epoch === consentEpoch && typeof result?.official === 'boolean') steamCache.set(key, { time: Date.now(), result });
+    }).finally(() => { if (steamPending.get(key) === pending) steamPending.delete(key); });
   }
   pending.then(sendResponse);
   return true;
 });
 
 chrome.action.onClicked.addListener(() => chrome.runtime.openOptionsPage());
-chrome.runtime.onInstalled?.addListener(details => { if (details.reason === 'install') chrome.runtime.openOptionsPage(); });
+chrome.runtime.onInstalled?.addListener(details => {
+  if (details.reason === 'install' || details.reason === 'update') {
+    void hasConsent(consentEpoch).then(enabled => { if (!enabled) chrome.runtime.openOptionsPage(); });
+  }
+});
 
-chrome.runtime.onMessage.addListener((message, sender, sendResponse) => {
+guardedListener(['lbk-lookup', 'lbk-open'], (message, sender, sendResponse, epoch) => {
   if (!['lbk-lookup', 'lbk-open'].includes(message?.type) || !/^\d{1,12}$/.test(message.id) ||
       !(/^https:\/\/(?:steamloopback\.host\/|store\.steampowered\.com\/|steamcommunity\.com\/(?:app\/\d+(?:\/|\?|#|$)|(?:id|profiles)\/[^/]+\/games(?:\/|\?|#|$)))/.test(sender.url || '') || (message.type === 'lbk-lookup' && typeof sender.id === 'string' && sender.id === chrome.runtime.id && sender.url === chrome.runtime.getURL('options.html')))) return;
   if (message.type === 'lbk-open' && (typeof message.slug !== 'string' || typeof message.team !== 'string' || !message.slug || !message.team || message.slug.length > 300 || message.team.length > 300)) return;
@@ -178,19 +223,20 @@ function trophyMatches(html, name) {
   }
   return [...paths];
 }
-async function findTrophyTranslation(name) {
+async function findTrophyTranslation(name, epoch) {
   const matches = new Set();
   for (const url of trophyIndexPages(name)) {
     let entry = trophyIndexCache.get(url);
     if (!entry || Date.now() - entry.time > 21600000) {
       if (!trophyIndexPending.has(url)) {
         const pending = (async () => {
-          const response = await fetch(url, { signal: AbortSignal.timeout(10000) });
+          const response = await consentFetch(epoch, url, { signal: AbortSignal.timeout(10000) });
           if (!response.ok) throw new Error('Translation index unavailable');
           const result = { html: await response.text(), time: Date.now() };
+          if (epoch !== consentEpoch) throw new Error('Consent revoked');
           trophyIndexCache.set(url, result);
           return result;
-        })().finally(() => trophyIndexPending.delete(url));
+        })().finally(() => { if (trophyIndexPending.get(url) === pending) trophyIndexPending.delete(url); });
         trophyIndexPending.set(url, pending);
       }
       entry = await trophyIndexPending.get(url);
@@ -201,24 +247,24 @@ async function findTrophyTranslation(name) {
   if (matches.size > 1) throw new Error('Ambiguous translation matches');
   if (!matches.size) return null;
   const url = 'https://www.zoneofgames.ru' + [...matches][0];
-  const response = await fetch(url, { signal: AbortSignal.timeout(10000) });
+  const response = await consentFetch(epoch, url, { signal: AbortSignal.timeout(10000) });
   if (!response.ok) throw new Error('Translation page unavailable');
   const html = await response.text();
   const tables = [...html.matchAll(/<table\b[^>]*>([\s\S]*?)<\/table>/gi)];
   return tables.some(table => /<b\b[^>]*>\s*Переводы:\s*<\/b>/i.test(table[1]) && /<a\b[^>]*href=["']\/(?!\/)/i.test(table[1])) ? url : null;
 }
-chrome.runtime.onMessage.addListener((message, sender, sendResponse) => {
+guardedListener(['trophy-lookup'], (message, sender, sendResponse, epoch) => {
   if (message?.type !== 'trophy-lookup' || !/^\d{1,12}$/.test(message.id) ||
       !/^https:\/\/(?:store\.steampowered\.com|steamcommunity\.com|steamloopback\.host)\//.test(sender.url || '')) return;
-  if (typeof message.name !== 'string' || !message.name.trim() || message.name.length > 300) { sendResponse({ error: true }); return; }
-  findTrophyTranslation(message.name).then(url => sendResponse({ url }), () => sendResponse({ error: true }));
+  if (typeof message.name !== 'string' || !message.name.trim() || message.name.length > 300) { sendResponse({ error: true }); return true; }
+  findTrophyTranslation(message.name, epoch).then(url => sendResponse({ url }), () => sendResponse({ error: true }));
   return true;
 });
 
-chrome.runtime.onMessage.addListener((message, sender, sendResponse) => {
+guardedListener(['redeem-trophy'], (message, sender, sendResponse, epoch) => {
   if (message?.type !== 'redeem-trophy' || sender.id !== chrome.runtime.id || sender.url !== chrome.runtime.getURL('options.html') ||
       !/^[A-Za-z0-9_-]{32}$/.test(message.code) || !/^[A-Za-z0-9_-]{32}$/.test(message.claim)) return;
-  fetch('https://decky-promo.hungryrabbitjam.workers.dev/redeem', {
+  consentFetch(epoch, 'https://decky-promo.hungryrabbitjam.workers.dev/redeem', {
     method: 'POST', headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify({ code: message.code, claim: message.claim }), signal: AbortSignal.timeout(10000),
   }).then(async response => ({ activated: response.ok && (await response.json()).activated === true }))
@@ -226,9 +272,19 @@ chrome.runtime.onMessage.addListener((message, sender, sendResponse) => {
   return true;
 });
 
-chrome.runtime.onMessage.addListener((message, sender, sendResponse) => {
+guardedListener(['prystanok-lookup'], (message, sender, sendResponse, epoch) => {
   if (message?.type !== 'prystanok-lookup' || !/^\d{1,10}$/.test(message.id) || Number(message.id) > 4294967295 ||
       !/^https:\/\/(?:store\.steampowered\.com|steamcommunity\.com|steamloopback\.host)\//.test(sender.url || '')) return;
-  findPrystanok(message.id).then(sendResponse);
+  findPrystanok(message.id, epoch).then(sendResponse);
   return true;
+});
+
+chrome.storage.onChanged?.addListener((changes, area) => {
+  if (area !== 'local' || !Object.hasOwn(changes, 'dataConsentVersion')) return;
+  consentEpoch++;
+  consentController.abort();
+  consentController = new AbortController();
+  steamCache.clear(); steamPending.clear();
+  prystanokCache.clear(); prystanokPending.clear(); prystanokRetryAfter = 0;
+  trophyIndexCache.clear(); trophyIndexPending.clear();
 });

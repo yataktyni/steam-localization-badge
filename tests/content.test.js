@@ -73,8 +73,8 @@ async function run(response, kuli = { result: null }, pathname = '/app/123/game/
     return origAppend(element);
   };
   const context = {
-    location: { pathname }, AbortSignal, setTimeout, clearTimeout,
-    chrome: { storage: { local: { get: async defaults => ({ ...defaults, ...settings }) } }, runtime: { sendMessage: async message => { if (message.type === 'prystanok-lookup') return remote; if (message.type === 'lbk-open') { opened = message; return { success: true }; } if (message.type === 'lbk-lookup') return lbkResponse; if (message.type === 'steam-languages') { if (response instanceof Error) throw response; const result = response?.[123]; const languages = result?.data?.supported_languages; if (!result?.success || typeof languages !== 'string' || !languages.trim()) return { error: true }; return { official: /(?:^|, )Ukrainian(?:<|,|$)/.test(languages), name: result.data.name }; } messages++; if (kuli instanceof Error) throw kuli; return kuli; } } },
+    location: { pathname }, AbortController, AbortSignal, setTimeout, clearTimeout,
+    chrome: { storage: { local: { get: async defaults => ({ ...defaults, dataConsentVersion: 1, ...settings }) } }, runtime: { sendMessage: async message => { if (message.type === 'prystanok-lookup') return remote; if (message.type === 'lbk-open') { opened = message; return { success: true }; } if (message.type === 'lbk-lookup') return lbkResponse; if (message.type === 'steam-languages') { if (response instanceof Error) throw response; const result = response?.[123]; const languages = result?.data?.supported_languages; if (!result?.success || typeof languages !== 'string' || !languages.trim()) return { error: true }; return { official: /(?:^|, )Ukrainian(?:<|,|$)/.test(languages), name: result.data.name }; } messages++; if (kuli instanceof Error) throw kuli; return kuli; } } },
     document: {
       body,
       documentElement: makeNode('html'),
@@ -231,8 +231,8 @@ test('locked trophy language falls back to Ukrainian', async () => {
 test('trophy badge describes text support without claiming full audio', async () => {
   let badge;
   vm.runInNewContext(script, {
-    location: { pathname: '/app/1643320/game/' }, navigator: { language: 'uk' },
-    chrome: { storage: { local: { get: async defaults => ({ ...defaults, targetLanguage: 'ru', trophyUnlocked: true, showLbk: false }) } }, runtime: { sendMessage: async () => ({ official: true, fullAudio: false, name: 'STALKER 2' }) } },
+    AbortController, location: { pathname: '/app/1643320/game/' }, navigator: { language: 'uk' },
+    chrome: { storage: { local: { get: async defaults => ({ ...defaults, dataConsentVersion: 1, targetLanguage: 'ru', trophyUnlocked: true, showLbk: false }) } }, runtime: { sendMessage: async () => ({ official: true, fullAudio: false, name: 'STALKER 2' }) } },
     document: { querySelector: () => ({ appendChild: element => { badge = element; } }), createElement: () => ({ dataset: {}, setAttribute() {} }) },
   });
   await new Promise(resolve => setImmediate(resolve));
@@ -255,9 +255,9 @@ test('game page shows an LBK community badge without Steam support or Kuli', asy
 test('a stalled LBK lookup does not become a false negative', async () => {
   let badge;
   vm.runInNewContext(script, {
-    location: { pathname: '/app/123/game/' }, navigator: { language: 'uk' },
+    AbortController, location: { pathname: '/app/123/game/' }, navigator: { language: 'uk' },
     setTimeout: callback => { queueMicrotask(callback); return 0; }, clearTimeout() {},
-    chrome: { storage: { local: { get: async defaults => ({ ...defaults, enableKuli: false }) } }, runtime: { sendMessage: message => message.type === 'lbk-lookup' ? new Promise(() => {}) : Promise.resolve({ official: false, name: 'Game' }) } },
+    chrome: { storage: { local: { get: async defaults => ({ ...defaults, dataConsentVersion: 1, enableKuli: false }) } }, runtime: { sendMessage: message => message.type === 'lbk-lookup' ? new Promise(() => {}) : Promise.resolve({ official: false, name: 'Game' }) } },
     document: { querySelector: () => ({ appendChild: element => { if (element.className === 'steam-localization-badge') badge = element; } }), createElement: () => ({ dataset: {}, setAttribute() {}, addEventListener() {}, appendChild() {} }) },
   });
   await new Promise(resolve => setImmediate(resolve));

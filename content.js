@@ -1,10 +1,39 @@
 // Adapted from decky-lang-badge src/patches/StorePatch.ts, Badge.tsx, and LbkModal.tsx (GPL-3.0-only).
 (async () => {
+  // Versioned affirmative consent. Existing installations also start disabled.
+  let consentActive = false;
+  let consentChanged = false;
+  let consentCleanup = () => {};
+  const consentAbort = new AbortController();
+  chrome.storage.onChanged?.addListener((changes, area) => {
+    if (area !== 'local' || !Object.hasOwn(changes, 'dataConsentVersion')) return;
+    consentChanged = true;
+    if (changes.dataConsentVersion.newValue !== 1) {
+      consentActive = false;
+      consentAbort.abort();
+      consentCleanup();
+    }
+  });
+  try {
+    const state = await chrome.storage.local.get({ dataConsentVersion: 0 });
+    if (consentChanged || state.dataConsentVersion !== 1) return;
+    consentActive = true;
+  } catch { return; }
+  // Recheck persisted consent before each data-bearing message. Re-enable by refreshing.
+  async function consentMessage(message) {
+    if (!consentActive) return { error: 'consent_required' };
+    try {
+      const state = await chrome.storage.local.get({ dataConsentVersion: 0 });
+      if (!consentActive || state.dataConsentVersion !== 1) return { error: 'consent_required' };
+    } catch { return { error: 'consent_required' }; }
+    const result = await chrome.runtime.sendMessage(message);
+    return consentActive ? result : { error: 'consent_required' };
+  }
   if (typeof window !== 'undefined' && (window.PLUGIN_LIST?.['steam-localization-badge'] || (typeof document !== 'undefined' && document.documentElement?.dataset?.slbMillennium))) return;
   const appId = location.pathname.match(/^\/app\/(\d+)(?:\/|$)/)?.[1];
   if (!appId) return;
   const settings = await chrome.storage.local.get({ showPages: true, enableKuli: true, showLbk: true, badgeType: 'full', targetLanguage: 'uk', trophyUnlocked: false });
-  if (!settings.showPages) return;
+  if (!consentActive || !settings.showPages) return;
 
   const languageCode = resolveLanguage(settings.targetLanguage === 'ru' && !settings.trophyUnlocked ? 'uk' : settings.targetLanguage, typeof navigator === 'undefined' ? '' : navigator.language);
   const language = SLB_LANGUAGES[languageCode];
@@ -38,7 +67,10 @@
       typeof item?.slug === 'string' && item.slug && typeof item?.team === 'string' && item.team);
   }
 
+  let closeCurrentModal = () => {};
   function openLbkModal({ gameName, translations, kuliUrl, launcherInstalled }) {
+    if (!consentActive) return;
+    closeCurrentModal();
     document.getElementById?.('slb-extension-modal')?.remove?.();
     const overlay = document.createElement('div');
     overlay.id = 'slb-extension-modal';
@@ -49,7 +81,9 @@
     const closeModal = () => {
       overlay.remove?.();
       document.removeEventListener?.('keydown', onKeyDown);
+      closeCurrentModal = () => {};
     };
+    closeCurrentModal = closeModal;
     const onKeyDown = event => {
       if (event.key === 'Escape') closeModal();
     };
@@ -148,7 +182,7 @@
         btn.textContent = slbText(languageCode, 'lbk_launching');
         feedback.textContent = '';
         try {
-          const opened = await chrome.runtime.sendMessage({ type: 'lbk-open', id: appId, slug: tr.slug, team: tr.team });
+          const opened = await consentMessage({ type: 'lbk-open', id: appId, slug: tr.slug, team: tr.team });
           if (opened?.success) {
             closeModal();
             return;
@@ -198,7 +232,9 @@
     return overlay;
   }
 
+  if (!consentActive) return;
   const badge = document.createElement('span');
+  consentCleanup = () => { badge.remove?.(); closeCurrentModal(); latestGameName = ''; latestLauncherInstalled = null; };
   badge.className = 'steam-localization-badge';
   badge.dataset.type = settings.badgeType;
   badge.dataset.flag = language.flag;
@@ -207,6 +243,7 @@
   container.appendChild(badge);
 
   function renderBadge({ status, labelText, tooltip, translations, externalUrl, remoteLbk }) {
+    if (!consentActive) return;
     const hasLbk = translations.length > 0;
     const isInstalled = hasLbk && translations.some(tr => tr.installed);
     const hasUpdate = hasLbk && translations.some(tr => tr.has_update);
@@ -260,6 +297,7 @@
       badge.setAttribute('role', 'button');
       badge.setAttribute('tabindex', '0');
       const handleOpenModal = event => {
+        if (!consentActive) return;
         if (event && event.isTrusted === false) return;
         event?.preventDefault?.();
         event?.stopPropagation?.();
@@ -280,13 +318,13 @@
   let latestGameName = '';
   let latestLauncherInstalled = null;
   const lbkLookup = settings.showLbk && languageCode === 'uk'
-    ? chrome.runtime.sendMessage({ type: 'lbk-lookup', id: appId }).catch(() => null)
+    ? consentMessage({ type: 'lbk-lookup', id: appId }).catch(() => null)
     : Promise.resolve(null);
 
   try {
     const remotePromise = languageCode === 'uk' && (settings.enableKuli || settings.showLbk)
-      ? chrome.runtime.sendMessage({ type: 'prystanok-lookup', id: appId }).catch(() => null) : Promise.resolve(null);
-    const steam = await chrome.runtime.sendMessage({ type: 'steam-languages', id: appId, language: languageCode }).catch(() => null);
+      ? consentMessage({ type: 'prystanok-lookup', id: appId }).catch(() => null) : Promise.resolve(null);
+    const steam = await consentMessage({ type: 'steam-languages', id: appId, language: languageCode }).catch(() => null);
     const remote = await remotePromise;
     let lbkResult = null;
     if (settings.showLbk && languageCode === 'uk') {
@@ -297,6 +335,7 @@
       ]).finally(() => clearTimeout(lbkTimer));
     }
 
+    if (!consentActive) return;
     latestLauncherInstalled = lbkResult?.installed ?? null;
     const translations = validLbkTranslations(lbkResult);
     const lbkInstalled = Boolean(lbkResult?.installed_any || translations.some(tr => tr.installed));
@@ -304,12 +343,12 @@
 
     let comm = { result: null };
     if (languageCode === 'ru' && latestGameName.trim()) {
-      const trophy = await chrome.runtime.sendMessage({ type: 'trophy-lookup', id: appId, name: latestGameName });
+      const trophy = await consentMessage({ type: 'trophy-lookup', id: appId, name: latestGameName });
       if (!trophy || trophy.error) throw new Error('Trophy lookup unavailable');
       comm = { result: trophy.url ? { status: 'community', url: trophy.url } : null };
     } else if (languageCode === 'uk' && settings.enableKuli && (!steam?.official || translations.length > 0) && latestGameName.trim()) {
       const kuli = remote?.kuliUrl ? { result: { status: remote.kuliStatus, url: remote.kuliUrl } }
-        : await chrome.runtime.sendMessage({ type: 'find-kuli', name: latestGameName });
+        : await consentMessage({ type: 'find-kuli', name: latestGameName });
       if (!kuli || kuli.error) {
         if (!steam?.official && !translations.length) throw new Error('Kuli unavailable');
       } else {

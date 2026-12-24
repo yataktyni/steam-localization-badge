@@ -22,6 +22,19 @@
       <span class="version" id="version"></span>
     </header>
 
+    <section class="card" id="privacyConsent" aria-labelledby="consentHeading">
+      <h2 id="consentHeading" data-consent-copy="title">Privacy and badge activation</h2>
+      <p data-consent-copy="detail">To show language badges, this extension reads game IDs, titles and URLs from the Steam pages you visit. It queries Steam, and depending on your settings, Prystanok and Kuli; an optional unlocked trophy language uses Zone of Games. These services receive the request data needed for lookups, including your IP address.</p>
+      <p data-consent-copy="local">If enabled, the optional local LBK bridge reads the local translation catalog and installed-translation status. Promo activation sends your code and a random profile claim to the developer’s Cloudflare service.</p>
+      <p><a href="https://github.com/yataktyni/steam-localization-badge/blob/main/PRIVACY.md" target="_blank" rel="noopener noreferrer" data-consent-copy="policy">Privacy policy</a></p>
+      <p id="consentStatus" role="status" aria-live="polite" data-consent-copy="disabled">Badges and lookups are disabled until you enable them.</p>
+      <div class="actions">
+        <button type="button" class="button primary" id="consentEnable" data-consent-copy="enable">Enable badges</button>
+        <button type="button" class="button secondary" id="consentDecline" data-consent-copy="decline">Not now</button>
+        <button type="button" class="button secondary" id="consentRevoke" data-consent-copy="revoke" hidden>Disable badges</button>
+      </div>
+    </section>
+
     <nav class="tabs" role="tablist" aria-label="Options sections">
       <button type="button" class="tab-btn" id="tabBtnDisplay" role="tab" aria-selected="true" aria-controls="panelDisplay" data-tab="display" data-copy="tabDisplay">Відображення</button>
       <button type="button" class="tab-btn" id="tabBtnSteam" role="tab" aria-selected="false" aria-controls="panelSteam" data-tab="steam" data-copy="tabSteam">Клієнт Steam і LBK</button>
@@ -66,7 +79,7 @@
             <p class="muted" data-copy="lbkInstallInfo">Спочатку встановіть LBK Launcher на ПК і відкрийте його один раз для синхронізації, потім підключіть локальний міст.</p>
             <div class="connection">
               <span id="bridgeStatus" role="status">Перевіряємо локальний міст...</span>
-              <button type="button" id="checkBridge" class="text-button" data-copy="checkAgain">Перевірити знову</button>
+              <button type="button" id="checkBridge" disabled class="text-button" data-copy="checkAgain">Перевірити знову</button>
             </div>
             <div class="setup-links">
               <a class="inline-link" href="https://lbklauncher.com/setup" target="_blank" rel="noopener noreferrer" data-copy="downloadLbk">Завантажити LBK Launcher ↗</a>
@@ -131,10 +144,11 @@
           <div id="promoLocked" hidden>
             <p class="muted" data-copy="trophyHelp">Безкоштовний промокод відкриває додаткову трофейну мову для цього профілю розширення.</p>
             <p><span data-copy="promoContact">Запитати промокод у X</span> <a class="inline-link" href="https://x.com/yataktyni" target="_blank" rel="noopener noreferrer">@yataktyni ↗</a></p>
+            <p class="muted" data-consent-copy="promo">Activating sends your promo code and a random profile claim to the developer’s Cloudflare service, which uses your IP address for abuse prevention.</p>
             <form id="promoForm">
               <label for="promoCode" data-i18n="promo_code">Промокод</label>
-              <input id="promoCode" type="text" autocomplete="off" maxlength="32" spellcheck="false">
-              <button type="submit" id="promoSubmit" data-i18n="promo_activate">Активувати</button>
+              <input id="promoCode" disabled type="text" autocomplete="off" maxlength="32" spellcheck="false">
+              <button type="submit" id="promoSubmit" disabled data-i18n="promo_activate">Активувати</button>
             </form>
           </div>
           <p id="promoActivated" class="promo-activated" role="status" hidden><span aria-hidden="true">✓</span> <span data-i18n="promo_success">Трофейну мову розблоковано</span></p>

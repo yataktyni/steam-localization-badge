@@ -10,8 +10,8 @@ async function setup(languages, community = false) {
   const timers = [];
   const tiles = [];
   const context = {
-    chrome: { storage: { local: { get: async defaults => defaults } }, runtime: { sendMessage: async ({ id, type }) => { if (type === 'prystanok-lookup') return null; if (type === 'find-kuli') return { result: community ? { status: 'community' } : null }; if (type === 'lbk-lookup') return { error: 'host_unavailable' }; requests.push(id); return { official: languages.toLowerCase().includes('ukrainian'), name: 'The Precinct' }; } } },
-    URL, AbortSignal, location: community ? { href: 'https://steamcommunity.com/id/example/games', hostname: 'steamcommunity.com', pathname: '/id/example/games' } : { href: 'https://store.steampowered.com/search/' },
+    chrome: { storage: { local: { get: async defaults => ({ ...defaults, dataConsentVersion: 1 }) } }, runtime: { sendMessage: async ({ id, type }) => { if (type === 'prystanok-lookup') return null; if (type === 'find-kuli') return { result: community ? { status: 'community' } : null }; if (type === 'lbk-lookup') return { error: 'host_unavailable' }; requests.push(id); return { official: languages.toLowerCase().includes('ukrainian'), name: 'The Precinct' }; } } },
+    URL, AbortController, AbortSignal, location: community ? { href: 'https://steamcommunity.com/id/example/games', hostname: 'steamcommunity.com', pathname: '/id/example/games' } : { href: 'https://store.steampowered.com/search/' },
     getComputedStyle: () => ({ position: 'static' }),
     setTimeout: (fn, delay) => { timers.push({ fn, delay }); return timers.length; }, clearTimeout() {},
     document: {
@@ -71,8 +71,8 @@ test('starts four distinct visible requests concurrently and queues the fifth', 
     getBoundingClientRect: () => ({ width: 200, height: 100 }), appendChild() {},
   }));
   vm.runInNewContext(source, {
-    URL, AbortSignal, Date, location: { href: 'https://store.steampowered.com/search/' },
-    chrome: { storage: { local: { get: async defaults => defaults } }, runtime: { sendMessage: ({ id, type }) => { if (type === 'steam-languages') calls.push(id); return new Promise(() => {}); } } },
+    URL, AbortController, AbortSignal, Date, location: { href: 'https://store.steampowered.com/search/' },
+    chrome: { storage: { local: { get: async defaults => ({ ...defaults, dataConsentVersion: 1 }) } }, runtime: { sendMessage: ({ id, type }) => { if (type === 'steam-languages') calls.push(id); return new Promise(() => {}); } } },
     getComputedStyle: () => ({ position: 'static' }), setTimeout, clearTimeout,
     document: { body: {}, querySelectorAll: () => tiles, createElement: () => ({ dataset: {}, setAttribute() {} }) },
     IntersectionObserver: class { constructor(fn) { observer = fn; } observe() {} },
@@ -80,6 +80,7 @@ test('starts four distinct visible requests concurrently and queues the fifth', 
   });
   await new Promise(resolve => setImmediate(resolve));
   observer(tiles.map(target => ({ target, isIntersecting: true })));
+  await new Promise(resolve => setImmediate(resolve));
   assert.deepEqual(calls, ['1', '2', '3', '4']);
 });
 
@@ -103,8 +104,8 @@ test('search suggestions show Kuli matches on the cover instead of the title', a
     getBoundingClientRect: () => ({ width: 400, height: 70 }), appendChild() { throw new Error('Badge should go on cover'); },
   };
   vm.runInNewContext(source, {
-    URL, AbortSignal, Date, location: { href: 'https://store.steampowered.com/' },
-    chrome: { storage: { local: { get: async defaults => defaults } }, runtime: { sendMessage: async message => {
+    URL, AbortController, AbortSignal, Date, location: { href: 'https://store.steampowered.com/' },
+    chrome: { storage: { local: { get: async defaults => ({ ...defaults, dataConsentVersion: 1 }) } }, runtime: { sendMessage: async message => {
       calls.push(message.type);
       if (message.type === 'prystanok-lookup') return null;
       if (message.type === 'steam-languages') return { official: false, name: 'The Precinct' };
@@ -133,8 +134,8 @@ test('home game cards show an LBK match even without official support', async ()
     getBoundingClientRect: () => ({ width: 200, height: 100 }), appendChild(badge) { this.badge = badge; },
   };
   vm.runInNewContext(source, {
-    URL, AbortSignal, Date, location: { href: 'https://store.steampowered.com/' },
-    chrome: { storage: { local: { get: async defaults => defaults } }, runtime: { sendMessage: async message => {
+    URL, AbortController, AbortSignal, Date, location: { href: 'https://store.steampowered.com/' },
+    chrome: { storage: { local: { get: async defaults => ({ ...defaults, dataConsentVersion: 1 }) } }, runtime: { sendMessage: async message => {
       calls.push(message.type);
       if (message.type === 'prystanok-lookup') return null;
       if (message.type === 'steam-languages') return { official: false, name: 'The Precinct' };
@@ -160,8 +161,8 @@ test('visible cards show pending while lookup is in flight', async () => {
     closest: () => null, matches: () => false, querySelector: selector => selector.startsWith('img') ? {} : null,
     getBoundingClientRect: () => ({ width: 200, height: 100 }), appendChild(badge) { this.badge = badge; } };
   vm.runInNewContext(source, {
-    URL, AbortSignal, Date, location: { href: 'https://store.steampowered.com/' },
-    chrome: { storage: { local: { get: async defaults => defaults } }, runtime: { sendMessage: () => new Promise(() => {}) } },
+    URL, AbortController, AbortSignal, Date, location: { href: 'https://store.steampowered.com/' },
+    chrome: { storage: { local: { get: async defaults => ({ ...defaults, dataConsentVersion: 1 }) } }, runtime: { sendMessage: () => new Promise(() => {}) } },
     getComputedStyle: () => ({ position: 'static' }), setTimeout, clearTimeout,
     document: { body: {}, querySelectorAll: () => [tile], createElement: () => ({ dataset: {}, setAttribute() {} }) },
     IntersectionObserver: class { constructor(fn) { observer = fn; } observe() {} },
@@ -183,8 +184,8 @@ test('trophy tiles send the game name to the source lookup', async () => {
     getBoundingClientRect: () => ({ width: 200, height: 100 }), appendChild(badge) { this.badge = badge; },
   };
   vm.runInNewContext(source, {
-    URL, AbortSignal, Date, location: { href: 'https://store.steampowered.com/' },
-    chrome: { storage: { local: { get: async defaults => ({ ...defaults, targetLanguage: 'ru', trophyUnlocked: true }) } }, runtime: { sendMessage: async message => {
+    URL, AbortController, AbortSignal, Date, location: { href: 'https://store.steampowered.com/' },
+    chrome: { storage: { local: { get: async defaults => ({ ...defaults, dataConsentVersion: 1, targetLanguage: 'ru', trophyUnlocked: true }) } }, runtime: { sendMessage: async message => {
       calls.push(message);
       if (message.type === 'steam-languages') return { official: false, name: 'The Precinct' };
       if (message.type === 'trophy-lookup') return { url: 'https://example.test/game' };
@@ -210,8 +211,8 @@ test('Store tile shows confirmed LBK translation when Steam metadata fails', asy
     getBoundingClientRect: () => ({ width: 200, height: 100 }), appendChild(badge) { this.badge = badge; },
   };
   vm.runInNewContext(source, {
-    URL, AbortSignal, Date, location: { href: 'https://store.steampowered.com/' },
-    chrome: { storage: { local: { get: async defaults => defaults } }, runtime: { sendMessage: async message => {
+    URL, AbortController, AbortSignal, Date, location: { href: 'https://store.steampowered.com/' },
+    chrome: { storage: { local: { get: async defaults => ({ ...defaults, dataConsentVersion: 1 }) } }, runtime: { sendMessage: async message => {
       if (message.type === 'steam-languages') throw new Error('offline');
       if (message.type === 'lbk-lookup') return { catalog: 'available', translations: [{ slug: 'game', team: 'Team' }] };
       throw new Error('Unexpected request');
@@ -236,8 +237,8 @@ test('a stalled LBK bridge does not block visible search cards', async () => {
     getBoundingClientRect: () => ({ width: 200, height: 100 }), appendChild(badge) { this.badge = badge; },
   };
   vm.runInNewContext(source, {
-    URL, AbortSignal, Date, location: { href: 'https://store.steampowered.com/' },
-    chrome: { storage: { local: { get: async defaults => defaults } }, runtime: { sendMessage: message => {
+    URL, AbortController, AbortSignal, Date, location: { href: 'https://store.steampowered.com/' },
+    chrome: { storage: { local: { get: async defaults => ({ ...defaults, dataConsentVersion: 1 }) } }, runtime: { sendMessage: message => {
       if (message.type === 'lbk-lookup') return new Promise(() => {});
       if (message.type === 'prystanok-lookup') return Promise.resolve(null);
       if (message.type === 'steam-languages') return Promise.resolve({ official: false, name: 'The Precinct' });
@@ -273,8 +274,8 @@ test('Store tiles support data-ds-appid links, .search_capsule, and setting plac
     appendChild() { throw new Error('Badge should go on search_capsule'); },
   };
   vm.runInNewContext(source, {
-    URL, AbortSignal, Date, location: { href: 'https://store.steampowered.com/search/', hostname: 'store.steampowered.com' },
-    chrome: { storage: { local: { get: async defaults => ({ ...defaults, tilePosition: 'bottom-left' }) } }, runtime: { sendMessage: async message => {
+    URL, AbortController, AbortSignal, Date, location: { href: 'https://store.steampowered.com/search/', hostname: 'store.steampowered.com' },
+    chrome: { storage: { local: { get: async defaults => ({ ...defaults, dataConsentVersion: 1, tilePosition: 'bottom-left' }) } }, runtime: { sendMessage: async message => {
       if (message.type === 'steam-languages') return { official: true, name: 'Test' };
       if (message.type === 'lbk-lookup') return { error: 'host_unavailable' };
       return { result: null };
@@ -323,8 +324,8 @@ test('Store tiles align badges inside image wrappers with bottom gap offsets', a
     appendChild() { throw new Error('Badge should attach to cover image wrapper'); },
   };
   vm.runInNewContext(source, {
-    URL, AbortSignal, Date, location: { href: 'https://store.steampowered.com/', hostname: 'store.steampowered.com' },
-    chrome: { storage: { local: { get: async defaults => ({ ...defaults, tilePosition: 'bottom-right' }) } }, runtime: { sendMessage: async message => {
+    URL, AbortController, AbortSignal, Date, location: { href: 'https://store.steampowered.com/', hostname: 'store.steampowered.com' },
+    chrome: { storage: { local: { get: async defaults => ({ ...defaults, dataConsentVersion: 1, tilePosition: 'bottom-right' }) } }, runtime: { sendMessage: async message => {
       if (message.type === 'steam-languages') return { official: true, name: 'Test' };
       if (message.type === 'lbk-lookup') return { error: 'host_unavailable' };
       return { result: null };
@@ -383,8 +384,8 @@ test('Wishlist role=presentation app covers are badged and bundle page_bg backgr
     getAttribute: () => null,
   };
   vm.runInNewContext(source, {
-    URL, AbortSignal, Date, location: { href: 'https://store.steampowered.com/bundle/99682/', pathname: '/bundle/99682/', hostname: 'store.steampowered.com' },
-    chrome: { storage: { local: { get: async defaults => defaults } }, runtime: { sendMessage: async message => {
+    URL, AbortController, AbortSignal, Date, location: { href: 'https://store.steampowered.com/bundle/99682/', pathname: '/bundle/99682/', hostname: 'store.steampowered.com' },
+    chrome: { storage: { local: { get: async defaults => ({ ...defaults, dataConsentVersion: 1 }) } }, runtime: { sendMessage: async message => {
       if (message.type === 'steam-languages') return { official: true, name: 'Wishlist Game' };
       if (message.type === 'lbk-lookup') return { error: 'host_unavailable' };
       return { result: null };
