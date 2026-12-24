@@ -3,12 +3,19 @@ importScripts('languages.js');
 // No data-bearing handler runs before explicit versioned consent. A revoked
 // generation cannot start additional requests or disclose completed responses.
 let consentEpoch = 0;
+let consentGranted = false;
 let consentController = new AbortController();
 async function hasConsent(epoch) {
   try {
     const saved = await chrome.storage.local.get({ dataConsentVersion: 0 });
-    return epoch === consentEpoch && saved.dataConsentVersion === 1;
-  } catch { return false; }
+    if (epoch !== consentEpoch) return false;
+    if (saved.dataConsentVersion !== 1) {
+      if (consentGranted) invalidateConsent();
+      return false;
+    }
+    consentGranted = true;
+    return true;
+  } catch { if (epoch === consentEpoch && consentGranted) invalidateConsent(); return false; }
 }
 function guardedListener(types, handler) {
   chrome.runtime.onMessage.addListener((message, sender, sendResponse) => {
@@ -20,7 +27,8 @@ function guardedListener(types, handler) {
       const respond = result => {
         if (responded) return;
         responded = true;
-        sendResponse(epoch === consentEpoch ? result : { error: 'consent_required', activated: false });
+        // Storage can change before onChanged is delivered. Read it again at response time.
+        void hasConsent(epoch).then(allowed => sendResponse(allowed && epoch === consentEpoch ? result : { error: 'consent_required', activated: false }));
       };
       try {
         const asyncResponse = handler(message, sender, respond, epoch);
@@ -34,7 +42,7 @@ async function consentFetch(epoch, url, options = {}) {
   if (!await hasConsent(epoch)) throw new Error('Consent required');
   const signal = options.signal ? AbortSignal.any([options.signal, consentController.signal]) : consentController.signal;
   const response = await fetch(url, { ...options, signal });
-  if (epoch !== consentEpoch) throw new Error('Consent revoked');
+  if (!await hasConsent(epoch)) throw new Error('Consent revoked');
   return response;
 }
 
@@ -131,7 +139,7 @@ async function findPrystanok(id, epoch) {
         lbkUrl: usable(lbk) && !descriptor.includes('Planned') ? safeUrl(game.LbkLauncherGame?.Url, 'lbklauncher.com') : null,
         details: [game.LbkLauncherGame?.Descriptor, game.LbkLauncherGame?.Localization].filter(x => typeof x === 'string').join(' | '),
       };
-      if (epoch !== consentEpoch) return null;
+      if (!await hasConsent(epoch)) return null;
       prystanokCache.set(id, { time: Date.now(), value });
       if (prystanokCache.size > 500) prystanokCache.delete(prystanokCache.keys().next().value);
       return value;
@@ -172,8 +180,8 @@ guardedListener(['steam-languages'], (message, sender, sendResponse, epoch) => {
     }
     })();
     steamPending.set(key, pending);
-    pending.then(result => {
-      if (epoch === consentEpoch && typeof result?.official === 'boolean') steamCache.set(key, { time: Date.now(), result });
+    pending.then(async result => {
+      if (await hasConsent(epoch) && typeof result?.official === 'boolean') steamCache.set(key, { time: Date.now(), result });
     }).finally(() => { if (steamPending.get(key) === pending) steamPending.delete(key); });
   }
   pending.then(sendResponse);
@@ -233,7 +241,7 @@ async function findTrophyTranslation(name, epoch) {
           const response = await consentFetch(epoch, url, { signal: AbortSignal.timeout(10000) });
           if (!response.ok) throw new Error('Translation index unavailable');
           const result = { html: await response.text(), time: Date.now() };
-          if (epoch !== consentEpoch) throw new Error('Consent revoked');
+          if (!await hasConsent(epoch)) throw new Error('Consent revoked');
           trophyIndexCache.set(url, result);
           return result;
         })().finally(() => { if (trophyIndexPending.get(url) === pending) trophyIndexPending.delete(url); });
@@ -279,12 +287,16 @@ guardedListener(['prystanok-lookup'], (message, sender, sendResponse, epoch) => 
   return true;
 });
 
-chrome.storage.onChanged?.addListener((changes, area) => {
-  if (area !== 'local' || !Object.hasOwn(changes, 'dataConsentVersion')) return;
+function invalidateConsent() {
+  consentGranted = false;
   consentEpoch++;
   consentController.abort();
   consentController = new AbortController();
   steamCache.clear(); steamPending.clear();
   prystanokCache.clear(); prystanokPending.clear(); prystanokRetryAfter = 0;
   trophyIndexCache.clear(); trophyIndexPending.clear();
+}
+chrome.storage.onChanged?.addListener((changes, area) => {
+  if (area !== 'local' || !Object.hasOwn(changes, 'dataConsentVersion')) return;
+  invalidateConsent();
 });

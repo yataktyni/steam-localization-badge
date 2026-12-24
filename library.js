@@ -5,14 +5,16 @@
   let consentChanged = false;
   let consentCleanup = () => {};
   const consentAbort = new AbortController();
+  function stopConsent() {
+    if (!consentActive) return;
+    consentActive = false;
+    consentAbort.abort();
+    consentCleanup();
+  }
   chrome.storage.onChanged?.addListener((changes, area) => {
     if (area !== 'local' || !Object.hasOwn(changes, 'dataConsentVersion')) return;
     consentChanged = true;
-    if (changes.dataConsentVersion.newValue !== 1) {
-      consentActive = false;
-      consentAbort.abort();
-      consentCleanup();
-    }
+    if (changes.dataConsentVersion.newValue !== 1) stopConsent();
   });
   try {
     const state = await chrome.storage.local.get({ dataConsentVersion: 0 });
@@ -20,14 +22,18 @@
     consentActive = true;
   } catch { return; }
   // Recheck persisted consent before each data-bearing message. Re-enable by refreshing.
-  async function consentMessage(message) {
-    if (!consentActive) return { error: 'consent_required' };
+  async function hasConsent() {
+    if (!consentActive) return false;
     try {
       const state = await chrome.storage.local.get({ dataConsentVersion: 0 });
-      if (!consentActive || state.dataConsentVersion !== 1) return { error: 'consent_required' };
-    } catch { return { error: 'consent_required' }; }
+      if (state.dataConsentVersion !== 1) stopConsent();
+      return consentActive && state.dataConsentVersion === 1;
+    } catch { stopConsent(); return false; }
+  }
+  async function consentMessage(message) {
+    if (!await hasConsent()) return { error: 'consent_required' };
     const result = await chrome.runtime.sendMessage(message);
-    return consentActive ? result : { error: 'consent_required' };
+    return await hasConsent() ? result : { error: 'consent_required' };
   }
   if (typeof window !== 'undefined' && (window.PLUGIN_LIST?.['steam-localization-badge'] || (typeof document !== 'undefined' && document.documentElement?.dataset?.slbMillennium))) return;
   const settings = await chrome.storage.local.get({ showTiles: true, showLbk: true, enableKuli: true, tilePosition: 'top-right', targetLanguage: 'uk', trophyUnlocked: false });
@@ -136,7 +142,7 @@
             if (!kuli || kuli.error) throw new Error('Kuli unavailable');
             if (kuli.result?.status) resolved = { status: kuli.result.status, suffix: '' };
           }
-          if (!consentActive) return;
+          if (!await hasConsent()) return;
           results.set(id, resolved);
           pending.delete(id);
           for (const [card, cardId] of attached) if (cardId === id) apply(card, id);

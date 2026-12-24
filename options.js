@@ -1080,8 +1080,9 @@ function renderConsent() {
 async function hasConsent(epoch = consentEpoch) {
   try {
     const state = await chrome.storage.local.get({ dataConsentVersion: 0 });
+    if (epoch === consentEpoch && consentEnabled && state.dataConsentVersion !== 1) observeConsent(0);
     return consentEnabled && epoch === consentEpoch && state.dataConsentVersion === 1;
-  } catch { return false; }
+  } catch { if (epoch === consentEpoch && consentEnabled) observeConsent(0); return false; }
 }
 function observeConsent(value) {
   consentEpoch++;
@@ -1285,13 +1286,13 @@ async function checkBridge() {
   output.textContent = msg('bridgeChecking');
   try {
     const result = await chrome.runtime.sendMessage({ type: 'lbk-lookup', id: '730' });
-    if (epoch !== consentEpoch) return;
+    if (!await hasConsent(epoch)) return;
     output.textContent = result?.error ? msg('bridgeMissing') : result?.installed === false
       ? msg('bridgeNoApp')
       : result?.installed === true && result.catalog === 'available'
         ? msg('bridgeOk') : result?.catalog === 'available'
           ? msg('bridgeUnknown') : msg('bridgeNoCatalog');
-  } catch { if (epoch === consentEpoch) output.textContent = msg('bridgeMissing'); }
+  } catch { if (await hasConsent(epoch)) output.textContent = msg('bridgeMissing'); }
 }
 
 document.getElementById('checkBridge').addEventListener('click', checkBridge);

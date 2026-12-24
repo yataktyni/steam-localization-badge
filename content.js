@@ -5,14 +5,16 @@
   let consentChanged = false;
   let consentCleanup = () => {};
   const consentAbort = new AbortController();
+  function stopConsent() {
+    if (!consentActive) return;
+    consentActive = false;
+    consentAbort.abort();
+    consentCleanup();
+  }
   chrome.storage.onChanged?.addListener((changes, area) => {
     if (area !== 'local' || !Object.hasOwn(changes, 'dataConsentVersion')) return;
     consentChanged = true;
-    if (changes.dataConsentVersion.newValue !== 1) {
-      consentActive = false;
-      consentAbort.abort();
-      consentCleanup();
-    }
+    if (changes.dataConsentVersion.newValue !== 1) stopConsent();
   });
   try {
     const state = await chrome.storage.local.get({ dataConsentVersion: 0 });
@@ -20,14 +22,18 @@
     consentActive = true;
   } catch { return; }
   // Recheck persisted consent before each data-bearing message. Re-enable by refreshing.
-  async function consentMessage(message) {
-    if (!consentActive) return { error: 'consent_required' };
+  async function hasConsent() {
+    if (!consentActive) return false;
     try {
       const state = await chrome.storage.local.get({ dataConsentVersion: 0 });
-      if (!consentActive || state.dataConsentVersion !== 1) return { error: 'consent_required' };
-    } catch { return { error: 'consent_required' }; }
+      if (state.dataConsentVersion !== 1) stopConsent();
+      return consentActive && state.dataConsentVersion === 1;
+    } catch { stopConsent(); return false; }
+  }
+  async function consentMessage(message) {
+    if (!await hasConsent()) return { error: 'consent_required' };
     const result = await chrome.runtime.sendMessage(message);
-    return consentActive ? result : { error: 'consent_required' };
+    return await hasConsent() ? result : { error: 'consent_required' };
   }
   if (typeof window !== 'undefined' && (window.PLUGIN_LIST?.['steam-localization-badge'] || (typeof document !== 'undefined' && document.documentElement?.dataset?.slbMillennium))) return;
   const appId = location.pathname.match(/^\/app\/(\d+)(?:\/|$)/)?.[1];
@@ -335,7 +341,7 @@
       ]).finally(() => clearTimeout(lbkTimer));
     }
 
-    if (!consentActive) return;
+    if (!await hasConsent()) return;
     latestLauncherInstalled = lbkResult?.installed ?? null;
     const translations = validLbkTranslations(lbkResult);
     const lbkInstalled = Boolean(lbkResult?.installed_any || translations.some(tr => tr.installed));
@@ -356,6 +362,7 @@
       }
     }
 
+    if (!await hasConsent()) return;
     if (steam?.official === true) {
       const audio = languageCode === 'ru' && typeof steam.fullAudio === 'boolean'
         ? steam.fullAudio ? ' (с озвучкой)' : ' (текст и/или субтитры, без полной озвучки)' : '';
@@ -425,6 +432,7 @@
       });
     }
   } catch {
+    if (!await hasConsent()) return;
     badge.textContent = slbText(languageCode, 'unavailable');
     badge.title = badge.textContent;
     badge.dataset.status = 'unavailable';

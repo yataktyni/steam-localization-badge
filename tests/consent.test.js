@@ -87,7 +87,7 @@ test('revoking during a lookup aborts the active fetch and blocks all subsequent
   assert.equal((await result).error,'consent_required');
   assert.equal(b.calls.length,1);
 });
-function setupOptions(locale, initial={}) {
+function setupOptions(locale, initial={}, reply=null) {
   const state=storage(initial),calls=[],fetches=[];
   const controls=Object.fromEntries(['showPages','showTiles','enableKuli','showLbk','tilePosition','badgeType','targetLanguage'].map(id=>[id,{type:id.startsWith('show')||id==='enableKuli'?'checkbox':'select-one',addEventListener(_,fn){this.change=fn;},appendChild(){}}]));
   for(const id of ['status','version','extensionId','promoStatus','bridgeStatus','checkBridge','copySetup','copyStatus','promoForm','promoCode','promoSubmit','promoLocked','promoActivated','ukrainianSources','communityResources','communityLinks','consentEnable','consentDecline','consentRevoke','consentStatus','consentHeading']) controls[id]={id,addEventListener(_,fn){this.change=fn;},appendChild(){}};
@@ -97,7 +97,7 @@ function setupOptions(locale, initial={}) {
   vm.runInNewContext(source('options.js'),{
     ...globals,navigator:{language:locale},crypto:{getRandomValues:a=>a},btoa:s=>Buffer.from(s,'binary').toString('base64'),
     document:{documentElement:{},getElementById:id=>controls[id],createElement:()=>({}),querySelectorAll:s=>s==='[data-consent-copy]'?[controls.consentStatus,controls.consentHeading]:[]},
-    chrome:{storage:state.api,runtime:{id:'testid',getManifest:()=>({version:'0.5.1'}),sendMessage:async message=>{calls.push(message);return message.type==='redeem-trophy'?{activated:true}:{error:true};}}},
+    chrome:{storage:state.api,runtime:{id:'testid',getManifest:()=>({version:'0.5.1'}),sendMessage:async message=>{calls.push(message);return reply ? reply(message) : message.type==='redeem-trophy'?{activated:true}:{error:true};}}},
     fetch:async (...args)=>{fetches.push(args);throw new Error('Unexpected fallback');},
   });
   return {state,controls,calls,fetches};
@@ -160,4 +160,48 @@ test('revoking while a Steam bundle fetch is pending aborts it and stops DOM par
   mutation([{type:'attributes'}]);visible([{target:img,isIntersecting:true}]);
   await settle();
   assert.equal(scans,before);assert.equal(fetches,1);assert.equal(calls,0);assert.equal(parse,0);
+});
+test('durable revoke suppresses pending Steam response before delayed storage event',async()=>{
+  let finish;
+  const b=background({dataConsentVersion:1},()=>new Promise(resolve=>{finish=resolve;}));
+  const query=b.request({type:'steam-languages',id:'730',language:'uk'});
+  await settle(); assert.equal(b.calls.length,1);
+  // Persist value without delivering storage.onChanged, matching the real asynchronous race.
+  b.state.data.dataConsentVersion=0;
+  finish({ok:true,status:200,json:async()=>({730:{success:true,data:{name:'Should not disclose',supported_languages:'Ukrainian'}}})});
+  const result=await query;
+  assert.equal(result.error,'consent_required');
+  assert.equal(result.official,undefined);
+  assert.equal(b.calls[0].options.signal.aborted,true);
+  assert.equal((await b.request({type:'steam-languages',id:'730',language:'uk'})).error,'consent_required');
+  assert.equal(b.calls.length,1);
+});
+test('durable revoke suppresses pending content runtime result before delayed storage event',async()=>{
+  const state=storage({dataConsentVersion:1,showLbk:false,enableKuli:false});
+  let finish, badge, calls=0;
+  const node=()=>({dataset:{},setAttribute(){},remove(){this.removed=true;},appendChild(){}});
+  vm.runInNewContext(source('content.js'),{
+    ...globals,location:{pathname:'/app/730/'},navigator:{language:'uk'},
+    chrome:{storage:state.api,runtime:{sendMessage:()=>{calls++;return new Promise(resolve=>{finish=resolve;});}}},
+    document:{querySelector:()=>({appendChild:b=>{badge=b;}}),createElement:node},
+  });
+  await settle();
+  assert.equal(calls,1);assert.ok(badge);
+  state.data.dataConsentVersion=0;
+  finish({official:true,name:'Do not display'});
+  await settle();
+  assert.equal(calls,1);assert.equal(badge.removed,true);
+  assert.notEqual(badge.dataset.status,'official');
+});
+test('durable revoke suppresses pending Options native bridge result before delayed storage event',async()=>{
+  let finish;
+  const o=setupOptions('en-US',{dataConsentVersion:1,targetLanguage:'uk',showLbk:true},
+      ()=>new Promise(resolve=>{finish=resolve;}));
+  await settle();assert.equal(o.calls.length,1);
+  o.state.data.dataConsentVersion=0;
+  finish({installed:true,catalog:'available'});
+  await settle();
+  assert.match(o.controls.bridgeStatus.textContent,/disabled/);
+  assert.equal(o.controls.promoSubmit.disabled,true);
+  await o.controls.checkBridge.change();assert.equal(o.calls.length,1);
 });
