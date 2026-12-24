@@ -11,6 +11,7 @@ The extension reads information on supported Steam Store and Steam Community pag
 ## Requests to other services
 
 - **Steam Store, operated by Valve:** game identifiers are sent to Steam to obtain language metadata.
+- **Ihrovyi Prystanok:** when Ukrainian Kuli or LBK checks are enabled, Steam game IDs are sent to prystanok.com.ua to look up community localization data.
 - **Kuli:** when the Ukrainian community check is enabled, game titles may be sent to Kuli to find translations. The check can run for visible game cards and game pages.
 - **Optional trophy-language catalog:** if that language is unlocked and selected, game titles may be sent to the third-party Zone of Games catalog to look for community translations.
 - **Promotion service:** if you submit a promo code, the code and a randomly generated profile claim are sent to the developer's service hosted by Cloudflare. The service uses the request IP address to limit abuse. For single-use codes, it stores hashes of the code and profile claim and the redemption time in a Cloudflare D1 database. This associates redemption with the profile claim without storing the code or claim in plain text in that database.

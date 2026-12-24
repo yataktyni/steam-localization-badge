@@ -62,6 +62,8 @@ A Chromium extension and all-in-one [**Millennium**](https://steambrew.app/) plu
 
 **Badge meanings:** Official means Steam lists official support for the selected language; Installed means an LBK translation or subscribed Steam Workshop localization is present locally (`✓` up to date, `⬆` update available); Community means a confirmed translation exists on LBK or Kuli; None means no official or community translation was found. The plugin reports availability and does not translate game files itself.
 
+Ukrainian catalog lookups use the [Ihrovyi Prystanok API](https://prystanok.com.ua/) by Steam AppID, with direct KULI lookup as fallback. Remote LBK catalog entries do not indicate local installation.
+
 ### 🌐 Supported Languages (29)
 
 🇺🇦 Ukrainian • 🇵🇱 Polish • 🇨🇿 Czech • 🇹🇷 Turkish • 🇧🇷 Portuguese (Brazil) • 🇵🇹 Portuguese • 🇪🇸 Spanish • 🌎 Spanish (LatAm) • 🇩🇪 German • 🇫🇷 French • 🇮🇹 Italian • 🇯🇵 Japanese • 🇰🇷 Korean • 🇨🇳 Simplified Chinese • 🇹🇼 Traditional Chinese • 🇳🇱 Dutch • 🇸🇪 Swedish • 🇩🇰 Danish • 🇫🇮 Finnish • 🇳🇴 Norwegian • 🇭🇺 Hungarian • 🇷🇴 Romanian • 🇧🇬 Bulgarian • 🇬🇷 Greek • 🇸🇦 Arabic • 🇹🇭 Thai • 🇻🇳 Vietnamese • 🇮🇩 Indonesian • 🇬🇧 English
@@ -141,7 +143,7 @@ Community patches are created by independent authors, and installation steps var
 
 Read the full [Privacy Policy](PRIVACY.md).
 
-Steam AppIDs are requested from the Steam Store API. When enabled, Ukrainian community lookup checks Kuli; the optional trophy-language lookup queries a third-party index; promo activation sends the code and a random profile claim to the Cloudflare Worker service. Both Millennium and the optional LBK bridge read local `lbk.db` and Steam Workshop ACF files in read-only mode on your PC without uploading them anywhere.
+Steam AppIDs are requested from the Steam Store API and, for enabled Ukrainian community lookups, sent to Ihrovyi Prystanok. When enabled, Ukrainian community lookup checks Kuli; the optional trophy-language lookup queries a third-party index; promo activation sends the code and a random profile claim to the Cloudflare Worker service. Both Millennium and the optional LBK bridge read local `lbk.db` and Steam Workshop ACF files in read-only mode on your PC without uploading them anywhere.
 
 ### 🛠️ Building & Testing from Source
 
@@ -199,6 +201,8 @@ python3 dev/package.py
 - **🌍 Портали спільнот**: швидкі посилання в налаштуваннях на портали локалізацій для вибраної мови.
 
 **Значення бейджів:** «Офіційна» (зелений) означає підтверджену офіційну підтримку Steam; «Встановлено» (`✓` / `⬆`) показує локально встановлений українізатор LBK або підписку Steam Workshop; «Спільнота» (жовтий) означає підтверджений переклад у LBK або на Kuli; «Відсутня» (червоний) - переклад не знайдено. Плагін інформує про локалізацію й не перекладає ігри самостійно.
+
+Для пошуку українських локалізацій використовується [API Ігрового пристанку](https://prystanok.com.ua/) за Steam AppID, із резервним пошуком безпосередньо на KULI. Запис у каталозі LBK не означає, що переклад встановлено.
 
 ### 🌐 Підтримувані мови (29)
 
@@ -278,7 +282,7 @@ python3 dev/package.py
 
 Повна [політика приватності](PRIVACY.md).
 
-До Steam Store API надсилаються лише AppID ігор. Якщо ввімкнено пошук спільноти, назви ігор можуть надсилатися до Kuli або до каталогу трофейної мови; активація промокоду надсилає код і випадковий ідентифікатор профілю до Cloudflare Worker. І плагін Millennium, і локальний міст LBK читають `lbk.db` та файли Workshop лише локально в режимі читання без жодного вивантаження на сервери.
+До Steam Store API надсилаються AppID ігор; для увімкненого пошуку українських локалізацій AppID також надсилаються до Ігрового пристанку. Якщо ввімкнено пошук спільноти, назви ігор можуть надсилатися до Kuli або до каталогу трофейної мови; активація промокоду надсилає код і випадковий ідентифікатор профілю до Cloudflare Worker. І плагін Millennium, і локальний міст LBK читають `lbk.db` та файли Workshop лише локально в режимі читання без жодного вивантаження на сервери.
 
 ### 🛠️ Збірка й тестування з вихідного коду
 

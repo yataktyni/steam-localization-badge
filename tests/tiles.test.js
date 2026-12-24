@@ -10,7 +10,7 @@ async function setup(languages, community = false) {
   const timers = [];
   const tiles = [];
   const context = {
-    chrome: { storage: { local: { get: async defaults => defaults } }, runtime: { sendMessage: async ({ id, type }) => { if (type === 'find-kuli') return { result: community ? { status: 'community' } : null }; if (type === 'lbk-lookup') return { error: 'host_unavailable' }; requests.push(id); return { official: languages.toLowerCase().includes('ukrainian'), name: 'The Precinct' }; } } },
+    chrome: { storage: { local: { get: async defaults => defaults } }, runtime: { sendMessage: async ({ id, type }) => { if (type === 'prystanok-lookup') return null; if (type === 'find-kuli') return { result: community ? { status: 'community' } : null }; if (type === 'lbk-lookup') return { error: 'host_unavailable' }; requests.push(id); return { official: languages.toLowerCase().includes('ukrainian'), name: 'The Precinct' }; } } },
     URL, AbortSignal, location: community ? { href: 'https://steamcommunity.com/id/example/games', hostname: 'steamcommunity.com', pathname: '/id/example/games' } : { href: 'https://store.steampowered.com/search/' },
     getComputedStyle: () => ({ position: 'static' }),
     setTimeout: (fn, delay) => { timers.push({ fn, delay }); return timers.length; }, clearTimeout() {},
@@ -106,6 +106,7 @@ test('search suggestions show Kuli matches on the cover instead of the title', a
     URL, AbortSignal, Date, location: { href: 'https://store.steampowered.com/' },
     chrome: { storage: { local: { get: async defaults => defaults } }, runtime: { sendMessage: async message => {
       calls.push(message.type);
+      if (message.type === 'prystanok-lookup') return null;
       if (message.type === 'steam-languages') return { official: false, name: 'The Precinct' };
       if (message.type === 'lbk-lookup') return { error: 'host_unavailable' };
       return { result: { status: 'community' } };
@@ -118,7 +119,7 @@ test('search suggestions show Kuli matches on the cover instead of the title', a
   await new Promise(resolve => setImmediate(resolve));
   observer([{ target: tile, isIntersecting: true }]);
   await new Promise(resolve => setImmediate(resolve));
-  assert.deepEqual(calls, ['lbk-lookup', 'steam-languages', 'find-kuli']);
+  assert.deepEqual(calls, ['lbk-lookup', 'prystanok-lookup', 'steam-languages', 'find-kuli']);
   assert.equal(cover.badge.dataset.status, 'community');
 });
 
@@ -135,6 +136,7 @@ test('home game cards show an LBK match even without official support', async ()
     URL, AbortSignal, Date, location: { href: 'https://store.steampowered.com/' },
     chrome: { storage: { local: { get: async defaults => defaults } }, runtime: { sendMessage: async message => {
       calls.push(message.type);
+      if (message.type === 'prystanok-lookup') return null;
       if (message.type === 'steam-languages') return { official: false, name: 'The Precinct' };
       if (message.type === 'lbk-lookup') return { catalog: 'available', translations: [{ slug: 'the_precinct', team: 'Team' }] };
       throw new Error('Kuli is unnecessary when LBK has a match');
@@ -147,7 +149,7 @@ test('home game cards show an LBK match even without official support', async ()
   await new Promise(resolve => setImmediate(resolve));
   observer([{ target: tile, isIntersecting: true }]);
   await new Promise(resolve => setImmediate(resolve));
-  assert.deepEqual(calls, ['lbk-lookup', 'steam-languages']);
+  assert.deepEqual(calls, ['lbk-lookup', 'prystanok-lookup', 'steam-languages']);
   assert.equal(tile.badge.dataset.status, 'lbk');
   assert.equal(tile.badge.textContent, 'LBK');
 });
@@ -237,6 +239,7 @@ test('a stalled LBK bridge does not block visible search cards', async () => {
     URL, AbortSignal, Date, location: { href: 'https://store.steampowered.com/' },
     chrome: { storage: { local: { get: async defaults => defaults } }, runtime: { sendMessage: message => {
       if (message.type === 'lbk-lookup') return new Promise(() => {});
+      if (message.type === 'prystanok-lookup') return Promise.resolve(null);
       if (message.type === 'steam-languages') return Promise.resolve({ official: false, name: 'The Precinct' });
       if (message.type === 'find-kuli') return Promise.resolve({ result: { status: 'community' } });
       throw new Error('Unexpected request');

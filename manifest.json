@@ -1,7 +1,7 @@
 {
   "manifest_version": 3,
   "name": "__MSG_extensionName__",
-  "version": "0.4.2",
+  "version": "0.5.0",
   "description": "__MSG_extensionDescription__",
   "content_scripts": [
     {
@@ -49,6 +49,7 @@
   ],
   "host_permissions": [
     "https://kuli.com.ua/*",
+    "https://prystanok.com.ua/*",
     "https://store.steampowered.com/*",
     "https://decky-promo.hungryrabbitjam.workers.dev/*",
     "https://www.zoneofgames.ru/*"

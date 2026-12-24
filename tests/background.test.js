@@ -219,3 +219,24 @@ test('Kuli verifies the direct page title before attributing a translation', asy
   const malformed = await run('Game', page('<div class="product-details-page item__instruction-main">'));
   assert.equal(malformed.result.error, true);
 });
+
+test('Prystanok checks exact AppID, validates links, and caches results', async () => {
+  const listeners = [];
+  let count = 0;
+  const context = { AbortSignal, URL, Date, chrome: { action: { onClicked: { addListener() {} } }, runtime: { onMessage: { addListener: fn => listeners.push(fn) } } },
+    fetch: async () => { count++; return { ok: true, status: 200, json: async () => ({ 367520: {
+      KuliGame: { Url: 'https://kuli.com.ua/hollow-knight', Localization: 'Unofficial, Text' },
+      LbkLauncherGame: { Url: 'https://lbklauncher.com/games/hollow_knight', Descriptor: 'Standalone, Completed', Localization: 'Text, NoAi' },
+    } }) }; } };
+  vm.runInNewContext(script, context);
+  const request = (id, url = 'https://store.steampowered.com/app/367520/') => new Promise(resolve => {
+    if (!listeners.some(listener => listener({ type: 'prystanok-lookup', id }, { url }, resolve))) resolve(undefined);
+  });
+  const result = await request('367520');
+  assert.equal(result.kuliStatus, 'community');
+  assert.equal(result.lbkUrl, 'https://lbklauncher.com/games/hollow_knight');
+  assert.equal((await request('367520')).kuliUrl, 'https://kuli.com.ua/hollow-knight');
+  assert.equal(count, 1);
+  assert.equal(await request('1/evil'), undefined);
+  assert.equal(await request('367520', 'https://evil.example/'), undefined);
+});

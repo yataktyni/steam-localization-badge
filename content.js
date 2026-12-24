@@ -206,17 +206,17 @@
   badge.textContent = slbText(languageCode, 'checking');
   container.appendChild(badge);
 
-  function renderBadge({ status, labelText, tooltip, translations, externalUrl }) {
+  function renderBadge({ status, labelText, tooltip, translations, externalUrl, remoteLbk }) {
     const hasLbk = translations.length > 0;
     const isInstalled = hasLbk && translations.some(tr => tr.installed);
     const hasUpdate = hasLbk && translations.some(tr => tr.has_update);
     const hasVoice = hasLbk && translations.some(tr => tr.has_voice);
-    const lbkTag = hasLbk
+    const lbkTag = hasLbk || remoteLbk
       ? [hasUpdate ? '⬆' : isInstalled && status === 'official' ? '✓' : '', hasVoice ? '🎙' : '', 'LBK'].filter(Boolean).join(' ')
       : '';
 
     badge.dataset.status = status;
-    badge.title = tooltip || labelText;
+    badge.title = [tooltip || labelText, remoteLbk?.details].filter(Boolean).join(' | ');
     badge.setAttribute('aria-label', badge.title);
     if (hasLbk && isInstalled) badge.dataset.lbkInstalled = 'true';
     else badge.removeAttribute?.('data-lbk-installed');
@@ -284,7 +284,10 @@
     : Promise.resolve(null);
 
   try {
+    const remotePromise = languageCode === 'uk' && (settings.enableKuli || settings.showLbk)
+      ? chrome.runtime.sendMessage({ type: 'prystanok-lookup', id: appId }).catch(() => null) : Promise.resolve(null);
     const steam = await chrome.runtime.sendMessage({ type: 'steam-languages', id: appId, language: languageCode }).catch(() => null);
+    const remote = await remotePromise;
     let lbkResult = null;
     if (settings.showLbk && languageCode === 'uk') {
       let lbkTimer;
@@ -305,7 +308,8 @@
       if (!trophy || trophy.error) throw new Error('Trophy lookup unavailable');
       comm = { result: trophy.url ? { status: 'community', url: trophy.url } : null };
     } else if (languageCode === 'uk' && settings.enableKuli && (!steam?.official || translations.length > 0) && latestGameName.trim()) {
-      const kuli = await chrome.runtime.sendMessage({ type: 'find-kuli', name: latestGameName });
+      const kuli = remote?.kuliUrl ? { result: { status: remote.kuliStatus, url: remote.kuliUrl } }
+        : await chrome.runtime.sendMessage({ type: 'find-kuli', name: latestGameName });
       if (!kuli || kuli.error) {
         if (!steam?.official && !translations.length) throw new Error('Kuli unavailable');
       } else {
@@ -322,7 +326,8 @@
         labelText,
         tooltip: `${language.name}: ${labelText}`,
         translations,
-        externalUrl: comm.result?.url || null,
+        externalUrl: (!translations.length && settings.showLbk && remote?.lbkUrl) || comm.result?.url || null,
+        remoteLbk: settings.showLbk && remote?.lbkUrl ? remote : null,
       });
       return;
     }
@@ -348,6 +353,12 @@
         translations,
         externalUrl: comm.result?.url || null,
       });
+      return;
+    }
+
+    if (settings.showLbk && remote?.lbkUrl) {
+      const labelText = slbText(languageCode, 'community');
+      renderBadge({ status: 'community', labelText, tooltip: `LBK: ${remote.details}`, translations: [], externalUrl: remote.lbkUrl, remoteLbk: remote });
       return;
     }
 

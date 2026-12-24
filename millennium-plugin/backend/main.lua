@@ -91,6 +91,34 @@ local function fetch_url(url)
     return resp.body or "", tonumber(resp.status) or 0, nil
 end
 
+local prystanok_cache = {}
+local prystanok_retry_after = 0
+function GetPrystanok(app_id)
+    app_id = tostring(app_id or "")
+    if not app_id:match("^%d+$") or #app_id > 10 or tonumber(app_id) > 4294967295 then return json.encode({ error = true }) end
+    local cached = prystanok_cache[app_id]
+    local now = utils.time()
+    if cached and now - cached.ts < 600 then return json.encode(cached.value) end
+    if now < prystanok_retry_after then return json.encode({ error = true }) end
+    local body, code = fetch_url("https://prystanok.com.ua/api/games/steam?appids=" .. app_id)
+    if code == 429 then prystanok_retry_after = now + 60 end
+    if code ~= 200 then return json.encode({ error = true }) end
+    local data = safe_json_decode(body)
+    local game = type(data) == "table" and data[app_id] or nil
+    if type(game) ~= "table" then return json.encode({ error = true }) end
+    local function read_game(entry, host)
+        if type(entry) ~= "table" or type(entry.Url) ~= "string" or not entry.Url:match("^https://" .. host .. "/") then return nil end
+        local flags = type(entry.Localization) == "string" and entry.Localization or ""
+        if not flags:match("%f[%a]Text%f[%A]") and not flags:match("%f[%a]Audio%f[%A]") then return nil end
+        local descriptor = type(entry.Descriptor) == "string" and entry.Descriptor or ""
+        if descriptor:match("%f[%a]Planned%f[%A]") then return nil end
+        return { url = entry.Url, flags = flags, descriptor = descriptor }
+    end
+    local value = { kuli = read_game(game.KuliGame, "kuli%.com%.ua"), lbk = read_game(game.LbkLauncherGame, "lbklauncher%.com") }
+    prystanok_cache[app_id] = { ts = now, value = value }
+    return json.encode(value)
+end
+
 function CheckKuli(name)
     local ok, out = pcall(function()
         if type(name) ~= "string" or utils.trim(name) == "" then

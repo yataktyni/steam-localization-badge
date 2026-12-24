@@ -57,7 +57,7 @@ function findAll(root, pred, out = []) {
   return out;
 }
 
-async function run(response, kuli = { result: null }, pathname = '/app/123/game/', settings = {}, lbkResponse = { error: 'host_unavailable' }) {
+async function run(response, kuli = { result: null }, pathname = '/app/123/game/', settings = {}, lbkResponse = { error: 'host_unavailable' }, remote = null) {
   let badge;
   let lbk;
   let selector;
@@ -74,7 +74,7 @@ async function run(response, kuli = { result: null }, pathname = '/app/123/game/
   };
   const context = {
     location: { pathname }, AbortSignal, setTimeout, clearTimeout,
-    chrome: { storage: { local: { get: async defaults => ({ ...defaults, ...settings }) } }, runtime: { sendMessage: async message => { if (message.type === 'lbk-open') { opened = message; return { success: true }; } if (message.type === 'lbk-lookup') return lbkResponse; if (message.type === 'steam-languages') { if (response instanceof Error) throw response; const result = response?.[123]; const languages = result?.data?.supported_languages; if (!result?.success || typeof languages !== 'string' || !languages.trim()) return { error: true }; return { official: /(?:^|, )Ukrainian(?:<|,|$)/.test(languages), name: result.data.name }; } messages++; if (kuli instanceof Error) throw kuli; return kuli; } } },
+    chrome: { storage: { local: { get: async defaults => ({ ...defaults, ...settings }) } }, runtime: { sendMessage: async message => { if (message.type === 'prystanok-lookup') return remote; if (message.type === 'lbk-open') { opened = message; return { success: true }; } if (message.type === 'lbk-lookup') return lbkResponse; if (message.type === 'steam-languages') { if (response instanceof Error) throw response; const result = response?.[123]; const languages = result?.data?.supported_languages; if (!result?.success || typeof languages !== 'string' || !languages.trim()) return { error: true }; return { official: /(?:^|, )Ukrainian(?:<|,|$)/.test(languages), name: result.data.name }; } messages++; if (kuli instanceof Error) throw kuli; return kuli; } } },
     document: {
       body,
       documentElement: makeNode('html'),
@@ -273,4 +273,14 @@ test('offers launcher setup when a saved catalog exists but the launcher is miss
   assert.notEqual(setup.style.display, 'none');
   assert.ok(result.findAll(node => node.className === 'slb-modal-primary')[0].disabled);
   assert.match(result.findAll(node => node.className === 'slb-modal-feedback')[0].textContent, /не встановлено/);
+});
+
+
+test('remote LBK is a community catalog link and never an installed translation', async () => {
+  const remote = { lbkUrl: 'https://lbklauncher.com/games/game', details: 'Standalone, Completed | Text', kuliUrl: null };
+  const { badge } = await run(data('English'), { result: null }, '/app/123/game/', {}, { error: 'host_unavailable' }, remote);
+  assert.equal(badge.dataset.status, 'community');
+  assert.equal(badge.dataset.lbkInstalled, undefined);
+  assert.equal(badge.children.find(child => child.tagName === "A").href, remote.lbkUrl);
+  assert.match(badge.title, /Completed/);
 });

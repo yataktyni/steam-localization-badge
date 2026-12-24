@@ -146,19 +146,27 @@ let PluginEntryPointMain = function () {
   }
 
   async function fetchCommunity(appId, name, targetLang) {
-    const key = `${targetLang.code}:${appId}`;
-    if (communityCache.has(key)) return communityCache.get(key);
+    const key = `${targetLang.code}:${appId}:${settings.enableKuli ? 1 : 0}:${settings.enableLbk ? 1 : 0}`;
+    const cached = communityCache.get(key);
+    if (cached && Date.now() - cached.time < 600000) return cached.value;
     let result = { status: null, url: null };
-    if (targetLang.ukCommunity && settings.enableKuli && name) {
-      const res = await callServer("CheckKuli", { name });
-      if (res?.error) return { error: true };
-      if (res?.result) result = { status: res.result.status === "official" ? "OFFICIAL" : "COMMUNITY", url: res.result.url };
+    if (targetLang.ukCommunity && (settings.enableKuli || settings.enableLbk)) {
+      const remote = await callServer("GetPrystanok", { app_id: String(appId) }).catch(() => null);
+      if (settings.enableLbk && remote?.lbk?.url) result.lbk = remote.lbk;
+      if (settings.enableKuli && remote?.kuli?.url) {
+        result.status = /(?:^|,\s*)(?:Unofficial|SemiOfficial)(?:,|$)/.test(remote.kuli.flags) ? "COMMUNITY" : "OFFICIAL";
+        result.url = remote.kuli.url;
+      } else if (settings.enableKuli && name) {
+        const res = await callServer("CheckKuli", { name });
+        if (res?.error && !result.lbk) return { error: true };
+        if (res?.result) { result.status = res.result.status === "official" ? "OFFICIAL" : "COMMUNITY"; result.url = res.result.url; }
+      }
     } else if (targetLang.trophy && name) {
       const res = await callServer("CheckZog", { name });
       if (res?.error) return { error: true };
       if (res?.url) result = { status: "COMMUNITY", url: res.url };
     }
-    communityCache.set(key, result);
+    communityCache.set(key, { value: result, time: Date.now() });
     return result;
   }
 
@@ -314,12 +322,12 @@ let PluginEntryPointMain = function () {
 
     const steam = await fetchSteam(appId, targetLang);
     const lbk = targetLang.ukCommunity && settings.enableLbk ? lbkGames[String(appId)] : null;
-    const comm = (!steam?.official || targetLang.ukCommunity) && steam?.name ? await fetchCommunity(appId, steam.name, targetLang) : { status: null, url: null };
+    const comm = (!steam?.official || targetLang.ukCommunity) && (steam?.name || targetLang.ukCommunity) ? await fetchCommunity(appId, steam?.name, targetLang) : { status: null, url: null };
 
     let status = "NONE";
     if (steam?.official) status = "OFFICIAL";
     else if (lbk?.installed) status = "INSTALLED";
-    else if (lbk?.translations?.length) status = "COMMUNITY";
+    else if (lbk?.translations?.length || comm.lbk) status = "COMMUNITY";
     else if (comm.status) status = comm.status;
     else if (!steam || comm.error) status = "UNAVAILABLE";
 
@@ -331,6 +339,7 @@ let PluginEntryPointMain = function () {
       UNAVAILABLE: { bg: "#666666", fg: "#ffffff", shadow: "rgba(102,102,102,0.4)", key: "unavailable" },
     }[status];
 
+    if (comm.lbk && !lbk?.translations?.length) badge.title = [comm.lbk.descriptor, comm.lbk.flags].filter(Boolean).join(" | ");
     badge.style.background = palette.bg;
     badge.style.color = palette.fg;
     badge.style.boxShadow = `0 4px 12px ${palette.shadow}`;
@@ -343,16 +352,16 @@ let PluginEntryPointMain = function () {
     labelSpan.textContent = text;
     labelSpan.style.display = text ? "" : "none";
 
-    if (lbk?.translations?.length) {
-      const hasVoice = lbk.translations.some(tr => tr.has_voice);
+    if (lbk?.translations?.length || comm.lbk) {
+      const hasVoice = lbk?.translations?.some(tr => tr.has_voice);
       const lbkTag = [
-        lbk.has_update ? "⬆" : lbk.installed && status === "OFFICIAL" ? "✓" : "",
+        lbk?.has_update ? "⬆" : lbk?.installed && status === "OFFICIAL" ? "✓" : "",
         hasVoice ? "🎙" : "",
         "LBK",
       ].filter(Boolean).join(" ");
       const pill = document.createElement("span");
       pill.textContent = lbkTag;
-      pill.style.cssText = `font-size:11px;padding:1px 5px;border-radius:4px;background:${lbk.installed ? "rgba(0,0,0,0.22)" : "rgba(0,0,0,0.16)"};line-height:1.3;`;
+      pill.style.cssText = `font-size:11px;padding:1px 5px;border-radius:4px;background:${lbk?.installed ? "rgba(0,0,0,0.22)" : "rgba(0,0,0,0.16)"};line-height:1.3;`;
       badge.appendChild(pill);
     }
 
@@ -363,12 +372,12 @@ let PluginEntryPointMain = function () {
         ev.stopPropagation();
         openLbkModal(appId, steam?.name || container.textContent, lbk.translations, comm.url, uiLang, targetLang.flagAsset);
       };
-    } else if (comm.url) {
+    } else if (comm.lbk?.url || comm.url) {
       badge.style.cursor = "pointer";
       badge.onclick = ev => {
         ev.preventDefault();
         ev.stopPropagation();
-        window.open(comm.url, "_blank", "noopener,noreferrer");
+        window.open(comm.lbk?.url || comm.url, "_blank", "noopener,noreferrer");
       };
     }
   }
@@ -523,9 +532,10 @@ let PluginEntryPointMain = function () {
             } else if (lbk?.translations?.length) {
               badge = { suffix: "LBK", bg: "rgba(255,193,7,0.94)", fg: "#000000" };
               resolved = true;
-            } else if (steam?.name) {
-              const comm = await fetchCommunity(id, steam.name, targetLang);
-              if (comm?.status === "OFFICIAL") badge = { suffix: "", bg: "rgba(40,167,69,0.92)", fg: "#ffffff" };
+            } else if (steam?.name || targetLang.ukCommunity) {
+              const comm = await fetchCommunity(id, steam?.name, targetLang);
+              if (comm?.lbk && !lbk) badge = { suffix: "LBK", bg: "rgba(255,193,7,0.94)", fg: "#000000" };
+              else if (comm?.status === "OFFICIAL") badge = { suffix: "", bg: "rgba(40,167,69,0.92)", fg: "#ffffff" };
               else if (comm?.status === "COMMUNITY") badge = { suffix: "", bg: "rgba(255,193,7,0.94)", fg: "#000000" };
               if (!comm?.error) resolved = true;
             }
@@ -624,6 +634,7 @@ let PluginEntryPointMain = function () {
       if (targetLang.ukCommunity && settings.enableLbk && lbkGames[app]?.translations?.length) { community = true; continue; }
       if (steam?.name) {
         const result = await fetchCommunity(app, steam.name, targetLang);
+        if (result?.lbk) { community = true; continue; }
         if (result?.status === 'OFFICIAL') continue;
         if (result?.status === 'COMMUNITY') { community = true; continue; }
       }

@@ -25,6 +25,8 @@ All-in-one native **Millennium v2** plugin for the desktop Steam client covering
 - **🏆 LBK Achievement Translations**: translates Library achievement titles and descriptions from `achievement-strings` without breaking React DOM updates, and automatically steps aside when official `lbk-bridge` is active.
 - **🛠️ Synced Settings & Clear LBK Setup**: shares settings seamlessly between Library and Store/Community contexts; when LBK integration is turned on and LBK Launcher is not installed yet, settings show a clear hint and direct setup link (`https://lbklauncher.com/setup`).
 
+The [Ihrovyi Prystanok API](https://prystanok.com.ua/) provides Ukrainian KULI and LBK catalog lookups by Steam AppID. Local installation state remains on your computer. Ukrainian lookups send AppIDs to the service.
+
 ### 📦 Requirements
 
 - [Millennium](https://steambrew.app/) installed for desktop Steam (Windows, Linux, or macOS).
@@ -61,6 +63,8 @@ Related projects: [Browser & Vanilla Steam Extension](../README.md) • [Decky P
 - **🧩 Нативна інтеграція LBK і Kuli без Python**: читає локальний каталог [LBK Launcher](https://lbklauncher.com/) (`lbk.db`) напряму через LuaJIT FFI SQLite (`C:\Windows\System32\winsqlite3.dll` на Windows, `libsqlite3` на Linux/macOS, із резервним `lbk_query.py`), зчитує `installation-cache`, підписки Steam Workshop (`appworkshop_*.acf` і живе оновлення `GetDownloadedWorkshopItems`), показує `✓` / `⬆` / `🎙`, відкриває `lbk://games/...` нативно та перевіряє [Kuli.com.ua](https://kuli.com.ua/).
 - **🏆 Локалізація досягнень LBK**: перекладає назви й описи досягнень у Бібліотеці з `achievement-strings` без поломки React-вузлів і автоматично поступається місцем офіційному `lbk-bridge`, коли той активний.
 - **🛠️ Спільні налаштування й підказка встановлення LBK**: синхронізує параметри між Бібліотекою та Крамницею; коли інтеграція з LBK увімкнена, а лаунчер іще не встановлений, у налаштуваннях показується пояснення і пряме посилання на [lbklauncher.com/setup](https://lbklauncher.com/setup).
+
+[API Ігрового пристанку](https://prystanok.com.ua/) допомагає знаходити українські локалізації KULI та LBK за Steam AppID. Стан встановлення зберігається на комп’ютері; AppID для пошуку надсилаються сервісу.
 
 ### 📦 Вимоги
 

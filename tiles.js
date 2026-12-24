@@ -149,7 +149,10 @@
         try {
           const lbkPromise = languageCode === 'uk' && settings.showLbk && !lbkUnavailable
             ? chrome.runtime.sendMessage({ type: 'lbk-lookup', id }).catch(() => ({ error: 'host_unavailable' })) : null;
+          const remotePromise = languageCode === 'uk' && (settings.enableKuli || settings.showLbk)
+            ? chrome.runtime.sendMessage({ type: 'prystanok-lookup', id }).catch(() => null) : Promise.resolve(null);
           const response = await chrome.runtime.sendMessage({ type: 'steam-languages', id, language: languageCode }).catch(() => null);
+          const remote = await remotePromise;
           if (response?.rateLimited) {
             queue.unshift({ id, key });
             pausedUntil = Date.now() + 60000;
@@ -174,7 +177,7 @@
               resolved = { status: 'installed', suffix: lbkHasUpdate ? '⬆' : '✓' };
             } else if (response?.official) {
               resolved = { status: 'official', suffix: '' };
-            } else if (lbkTranslations.length) {
+            } else if (lbkTranslations.length || (settings.showLbk && remote?.lbkUrl)) {
               resolved = { status: 'lbk', suffix: 'LBK' };
             }
             if (typeof response?.official !== 'boolean' && !resolved) throw new Error('Steam unavailable');
@@ -184,7 +187,8 @@
               if (trophy.url) resolved = { status: 'community', suffix: '' };
             }
             if (!resolved && languageCode === 'uk' && settings.enableKuli && typeof response.name === 'string' && response.name.trim()) {
-              const kuli = await chrome.runtime.sendMessage({ type: 'find-kuli', name: response.name });
+              const kuli = remote?.kuliUrl ? { result: { status: remote.kuliStatus, url: remote.kuliUrl } }
+                : await chrome.runtime.sendMessage({ type: 'find-kuli', name: response.name });
               if (kuli?.error || !kuli) throw new Error('Kuli unavailable');
               if (kuli.result?.status) resolved = { status: kuli.result.status, suffix: '' };
             }
@@ -289,8 +293,11 @@
         const lbk = await chrome.runtime.sendMessage({ type: 'lbk-lookup', id: app }).catch(() => null);
         if (lbk?.catalog === 'available' && lbk.translations?.length) { community = true; continue; }
       }
+      const remote = languageCode === 'uk' && (settings.enableKuli || settings.showLbk)
+        ? await chrome.runtime.sendMessage({ type: 'prystanok-lookup', id: app }).catch(() => null) : null;
+      if (settings.showLbk && remote?.lbkUrl) { community = true; continue; }
       if (languageCode === 'uk' && settings.enableKuli && steam?.name) {
-        const kuli = await chrome.runtime.sendMessage({ type: 'find-kuli', name: steam.name }).catch(() => null);
+        const kuli = remote?.kuliUrl ? { result: { status: remote.kuliStatus } } : await chrome.runtime.sendMessage({ type: 'find-kuli', name: steam.name }).catch(() => null);
         if (kuli?.result?.status === 'official') continue;
         if (kuli?.result?.status === 'community') { community = true; continue; }
       }

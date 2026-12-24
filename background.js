@@ -64,6 +64,43 @@ chrome.runtime.onMessage.addListener((message, sender, sendResponse) => {
   return true;
 });
 
+const prystanokCache = new Map();
+const prystanokPending = new Map();
+let prystanokRetryAfter = 0;
+async function findPrystanok(id) {
+  const cached = prystanokCache.get(id);
+  if (cached && Date.now() - cached.time < 600000) return cached.value;
+  if (Date.now() < prystanokRetryAfter) return null;
+  if (prystanokPending.has(id)) return prystanokPending.get(id);
+  const request = (async () => {
+    try {
+      const response = await fetch(`https://prystanok.com.ua/api/games/steam?appids=${id}`, { signal: AbortSignal.timeout(8000) });
+      if (response.status === 429) prystanokRetryAfter = Date.now() + 60000;
+      if (!response.ok) return null;
+      const game = (await response.json())?.[id];
+      if (!game || typeof game !== 'object') return null;
+      const safeUrl = (url, host) => { try { const u = new URL(url); return u.protocol === 'https:' && u.hostname === host && !u.username && !u.password ? u.href : null; } catch { return null; } };
+      const flags = value => typeof value === 'string' ? value.split(/\s*,\s*/) : [];
+      const kuli = flags(game.KuliGame?.Localization);
+      const lbk = flags(game.LbkLauncherGame?.Localization);
+      const descriptor = flags(game.LbkLauncherGame?.Descriptor);
+      const usable = values => values.includes('Text') || values.includes('Audio');
+      const value = {
+        kuliStatus: kuli.includes('Unofficial') || kuli.includes('SemiOfficial') ? 'community' : 'official',
+        kuliUrl: usable(kuli) ? safeUrl(game.KuliGame?.Url, 'kuli.com.ua') : null,
+        lbkUrl: usable(lbk) && !descriptor.includes('Planned') ? safeUrl(game.LbkLauncherGame?.Url, 'lbklauncher.com') : null,
+        details: [game.LbkLauncherGame?.Descriptor, game.LbkLauncherGame?.Localization].filter(x => typeof x === 'string').join(' | '),
+      };
+      prystanokCache.set(id, { time: Date.now(), value });
+      if (prystanokCache.size > 500) prystanokCache.delete(prystanokCache.keys().next().value);
+      return value;
+    } catch { return null; }
+  })();
+  prystanokPending.set(id, request);
+  try { return await request; } finally { prystanokPending.delete(id); }
+}
+
+
 const steamCache = new Map();
 const steamPending = new Map();
 
@@ -186,5 +223,12 @@ chrome.runtime.onMessage.addListener((message, sender, sendResponse) => {
     body: JSON.stringify({ code: message.code, claim: message.claim }), signal: AbortSignal.timeout(10000),
   }).then(async response => ({ activated: response.ok && (await response.json()).activated === true }))
     .then(sendResponse, () => sendResponse({ activated: false }));
+  return true;
+});
+
+chrome.runtime.onMessage.addListener((message, sender, sendResponse) => {
+  if (message?.type !== 'prystanok-lookup' || !/^\d{1,10}$/.test(message.id) || Number(message.id) > 4294967295 ||
+      !/^https:\/\/(?:store\.steampowered\.com|steamcommunity\.com|steamloopback\.host)\//.test(sender.url || '')) return;
+  findPrystanok(message.id).then(sendResponse);
   return true;
 });

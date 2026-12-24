@@ -295,18 +295,26 @@ let PluginEntryPointMain = function () {
   }
 
   async function checkCommunity(appId, name, targetLang) {
-    const cacheKey = `${targetLang.code}:${appId}`;
+    const cacheKey = `${targetLang.code}:${appId}:${settings.enableKuli ? 1 : 0}:${settings.enableLbk ? 1 : 0}`;
     const existing = communityCache.get(cacheKey);
     if (existing && (Date.now() - existing.ts) < KULI_TTL_MS) {
       return existing.value;
     }
     let value = { status: null, url: null };
-    if (targetLang.ukCommunity && settings.enableKuli && name) {
-      const res = await callServer("CheckKuli", { name });
-      if (res && !res.error && res.result) {
-        value = { status: res.result.status === "official" ? "OFFICIAL" : "COMMUNITY", url: res.result.url };
-      } else if (res?.error) {
-        return value;
+    if (targetLang.ukCommunity && (settings.enableKuli || settings.enableLbk)) {
+      const remote = await callServer("GetPrystanok", { app_id: String(appId) }).catch(() => null);
+      if (settings.enableLbk && remote?.lbk?.url) value.lbk = remote.lbk;
+      if (settings.enableKuli && remote?.kuli?.url) {
+        value.status = /(?:^|,\s*)(?:Unofficial|SemiOfficial)(?:,|$)/.test(remote.kuli.flags) ? "COMMUNITY" : "OFFICIAL";
+        value.url = remote.kuli.url;
+      } else if (settings.enableKuli && name) {
+        const res = await callServer("CheckKuli", { name });
+        if (res && !res.error && res.result) {
+          value.status = res.result.status === "official" ? "OFFICIAL" : "COMMUNITY";
+          value.url = res.result.url;
+        } else if (res?.error) {
+          return value;
+        }
       }
     } else if (targetLang.trophy && name) {
       const res = await callServer("CheckZog", { name });
@@ -495,7 +503,7 @@ let PluginEntryPointMain = function () {
 
       const official = hasOfficialFromAppStore(appId, targetLang);
       const lbk = targetLang.ukCommunity ? getLbkEntry(appId) : null;
-      const cachedComm = communityCache.get(`${targetLang.code}:${appId}`)?.value;
+      const cachedComm = communityCache.get(`${targetLang.code}:${appId}:${settings.enableKuli ? 1 : 0}:${settings.enableLbk ? 1 : 0}`)?.value;
 
       let suffix = null;
       let bg = "rgba(40,167,69,0.92)";
@@ -601,7 +609,7 @@ let PluginEntryPointMain = function () {
     let status = "NONE";
     if (steam.official) status = "OFFICIAL";
     else if (lbk?.installed) status = "INSTALLED";
-    else if (lbk) status = "COMMUNITY";
+    else if (lbk || comm.lbk) status = "COMMUNITY";
     else if (comm.status) status = comm.status;
 
     const colors = {
@@ -614,12 +622,12 @@ let PluginEntryPointMain = function () {
     const labelKey = status === "INSTALLED" ? "installed" : status.toLowerCase();
     const labelText = settings.badgeType === "full" ? t(labelKey, uiLang) : "";
     const hasVoice = Boolean(lbk?.translations?.some(tr => tr.has_voice));
-    const lbkPill = lbk ? [
-      lbk.has_update ? "⬆" : lbk.installed && status === "OFFICIAL" ? "✓" : "",
+    const lbkPill = (lbk || comm.lbk) ? [
+      lbk?.has_update ? "⬆" : lbk?.installed && status === "OFFICIAL" ? "✓" : "",
       hasVoice ? "🎙" : "",
       "LBK",
     ].filter(Boolean).join(" ") : "";
-    const clickable = Boolean(lbk || comm.url);
+    const clickable = Boolean(lbk || comm.lbk?.url || comm.url);
     const hasFlag = Boolean(flagDataUris[targetLang.flagAsset]);
     const sig = `${appId}:${targetLang.code}:${uiLang}:${status}:${settings.badgeType}:${settings.pagePosition}:${lbkPill}:${clickable}:${hasFlag ? 1 : 0}`;
 
@@ -666,6 +674,7 @@ let PluginEntryPointMain = function () {
       pill.style.cssText = `font-size:11px;padding:1px 5px;border-radius:4px;background:${lbk?.installed ? "rgba(0,0,0,0.22)" : "rgba(0,0,0,0.16)"};line-height:1.3;`;
       btn.appendChild(pill);
     }
+    if (comm.lbk && !lbk) btn.title = [comm.lbk.descriptor, comm.lbk.flags].filter(Boolean).join(" | ");
     if (clickable) {
       const stop = ev => ev.stopPropagation();
       btn.addEventListener("pointerdown", stop);
@@ -675,8 +684,8 @@ let PluginEntryPointMain = function () {
         ev.stopPropagation();
         if (lbk) {
           openLbkModal(doc, appId, steam.name, lbk.translations, comm.url, uiLang, targetLang.flagAsset);
-        } else if (comm.url) {
-          openUrl(comm.url);
+        } else if (comm.lbk?.url || comm.url) {
+          openUrl(comm.lbk?.url || comm.url);
         }
       };
     }
@@ -930,7 +939,8 @@ let PluginEntryPointMain = function () {
           h("button", { type: "button", style: { ...btnStyle, background: "#2a475e" }, onClick: () => openUrl("https://nowpayments.io/donation/yataktyni") }, t("supportCrypto", lang)),
           h("button", { type: "button", style: { ...btnStyle, background: "#2a475e" }, onClick: () => openUrl("https://github.com/yataktyni/steam-localization-badge") }, t("sourceCode", lang)),
           activeTarget.ukCommunity && h("button", { type: "button", style: { ...btnStyle, background: "#2a475e" }, onClick: () => openUrl("https://lbklauncher.com/") }, t("lbkSite", lang)),
-          activeTarget.ukCommunity && h("button", { type: "button", style: { ...btnStyle, background: "#2a475e" }, onClick: () => openUrl("https://kuli.com.ua/") }, t("kuliSite", lang))
+          activeTarget.ukCommunity && h("button", { type: "button", style: { ...btnStyle, background: "#2a475e" }, onClick: () => openUrl("https://kuli.com.ua/") }, t("kuliSite", lang)),
+          h("button", { type: "button", style: { ...btnStyle, background: "#2a475e" }, onClick: () => openUrl("https://prystanok.com.ua/") }, "Ігровий пристанок · API")
         )
       )
     );
