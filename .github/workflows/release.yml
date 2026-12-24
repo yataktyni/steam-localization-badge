@@ -1,1 +1,134 @@
-placeholder
+name: Prepare release
+
+on:
+  push:
+    tags: ['v*']
+  workflow_dispatch:
+    inputs:
+      version:
+        description: 'Version without v prefix (must match manifest.json, e.g. 0.5.0). Leave empty to only build artifacts from current branch.'
+        required: false
+        default: ''
+      create_draft:
+        description: 'Create a draft GitHub Release (requires version and a tag vX.Y.Z on this commit, or will create the tag)'
+        type: boolean
+        default: false
+
+permissions:
+  contents: read
+
+jobs:
+  verify:
+    uses: ./.github/workflows/ci.yml
+
+  packages:
+    needs: verify
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - name: Check out source
+        uses: actions/checkout@v5
+
+      - name: Set up Python
+        uses: actions/setup-python@v6
+        with:
+          python-version: '3.11'
+
+      - name: Read manifest version
+        id: ver
+        run: |
+          set -euo pipefail
+          MANIFEST_VERSION=$(python -c "import json; print(json.load(open('manifest.json'))['version'])")
+          echo "manifest=$MANIFEST_VERSION" >> "$GITHUB_OUTPUT"
+          if [ "${{ github.event_name }}" = "push" ]; then
+            echo "tag=${GITHUB_REF_NAME}" >> "$GITHUB_OUTPUT"
+            echo "want_release=true" >> "$GITHUB_OUTPUT"
+          else
+            INPUT_VERSION="${{ github.event.inputs.version }}"
+            if [ -n "$INPUT_VERSION" ]; then
+              echo "tag=v${INPUT_VERSION}" >> "$GITHUB_OUTPUT"
+            else
+              echo "tag=v${MANIFEST_VERSION}" >> "$GITHUB_OUTPUT"
+            fi
+            if [ "${{ github.event.inputs.create_draft }}" = "true" ]; then
+              echo "want_release=true" >> "$GITHUB_OUTPUT"
+            else
+              echo "want_release=false" >> "$GITHUB_OUTPUT"
+            fi
+          fi
+
+      - name: Check tag matches manifest (when releasing)
+        if: steps.ver.outputs.want_release == 'true'
+        env:
+          RELEASE_TAG: ${{ steps.ver.outputs.tag }}
+        run: python dev/release_version.py "$RELEASE_TAG"
+
+      - name: Download tested packages from CI
+        uses: actions/download-artifact@v4
+        with:
+          name: chromium-extension
+          path: dist
+
+      - name: Ensure native bridge zip exists for release
+        run: |
+          set -euo pipefail
+          python -c "from dev.watch import ensure_native_archive; ensure_native_archive()"
+          test -f native/lbk-setup.zip
+          cp native/lbk-setup.zip "dist/lbk-setup.zip"
+
+      - name: Write checksums
+        run: |
+          set -euo pipefail
+          cd dist
+          sha256sum steam-localization-badge-*.zip lbk-setup.zip > SHA256SUMS.txt
+          cat SHA256SUMS.txt
+
+      - name: Upload release artifacts (always)
+        uses: actions/upload-artifact@v4
+        with:
+          name: release-packages
+          path: |
+            dist/steam-localization-badge-*.zip
+            dist/lbk-setup.zip
+            dist/SHA256SUMS.txt
+          if-no-files-found: error
+          retention-days: 30
+
+      - name: Create draft GitHub Release
+        if: steps.ver.outputs.want_release == 'true'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          RELEASE_TAG: ${{ steps.ver.outputs.tag }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          VERSION="${RELEASE_TAG#v}"
+          package="dist/steam-localization-badge-${VERSION}.zip"
+          millennium_package="dist/steam-localization-badge-millennium-${VERSION}.zip"
+          test -f "$package"
+          test -f "$millennium_package"
+          test -f dist/lbk-setup.zip
+          test -f dist/SHA256SUMS.txt
+
+          # On workflow_dispatch, create the tag on this commit if missing
+          if ! git rev-parse -q --verify "refs/tags/${RELEASE_TAG}" >/dev/null; then
+            git tag "$RELEASE_TAG"
+            git push origin "$RELEASE_TAG"
+          fi
+
+          if gh release view "$RELEASE_TAG" >/dev/null 2>&1; then
+            gh release upload "$RELEASE_TAG" \
+              "$package" "$millennium_package" dist/lbk-setup.zip dist/SHA256SUMS.txt \
+              --clobber
+            echo "Updated assets on existing release $RELEASE_TAG"
+          else
+            ARGS=(--title "$RELEASE_TAG" --generate-notes --draft)
+            if [ "${{ github.event_name }}" = "push" ]; then
+              ARGS+=(--verify-tag)
+            fi
+            gh release create "$RELEASE_TAG" \
+              "$package" "$millennium_package" dist/lbk-setup.zip dist/SHA256SUMS.txt \
+              "${ARGS[@]}"
+            echo "Created draft release $RELEASE_TAG"
+          fi
