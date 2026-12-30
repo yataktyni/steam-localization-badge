@@ -552,6 +552,23 @@ let PluginEntryPointMain = function () {
     }
   }
 
+  function findGamePageCapsule(doc) {
+    const isVisibleHero = el => {
+      const r = el.getBoundingClientRect();
+      return r.width > 300 && r.height > 120;
+    };
+    // Steam's Dec 2026 CSS module changed TopCapsule to a hash. Prefer the
+    // semantic legacy class, then its verified current class. The renderer
+    // also sets --header-height on the hero wrapper, independent of its hash.
+    const legacy = Array.from(doc.querySelectorAll('div[class*="TopCapsule"]')).find(isVisibleHero);
+    if (legacy) return legacy;
+    const current = Array.from(doc.querySelectorAll('div.i9KcRmbfbvg-')).find(isVisibleHero);
+    if (current) return current;
+    return Array.from(doc.querySelectorAll('div[style*="--header-height"]')).find(el =>
+      Boolean(el.style.getPropertyValue('--header-height').trim()) && isVisibleHero(el)
+    ) || null;
+  }
+
   let pageRenderSeq = 0;
   async function renderGamePageBadge(doc, appId) {
     const seq = ++pageRenderSeq;
@@ -565,11 +582,7 @@ let PluginEntryPointMain = function () {
       existingBadge.remove();
     }
 
-    const caps = Array.from(doc.querySelectorAll('div[class*="TopCapsule"]'));
-    const topCapsule = caps.find(el => {
-      const r = el.getBoundingClientRect();
-      return r.width > 300 && r.height > 120;
-    });
+    const topCapsule = findGamePageCapsule(doc);
     if (!topCapsule) return;
 
     const targetLang = resolveTargetLang();

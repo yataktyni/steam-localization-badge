@@ -134,3 +134,27 @@ test('Millennium index.js clears stale game badge when switching appId', () => {
   assert.match(indexSrc, /existingBadge\.getAttribute\("data-slb-app-id"\)\s*!==\s*String\(appId\)/);
   assert.match(indexSrc, /btn\.setAttribute\("data-slb-app-id",\s*String\(appId\)\)/);
 });
+
+
+test('Millennium library hero anchor handles legacy and hashed Steam classes plus header-height fallback', () => {
+  const src = fs.readFileSync('millennium-plugin/.millennium/Dist/index.js', 'utf8');
+  const start = src.indexOf('  function findGamePageCapsule(doc)');
+  const end = src.indexOf('  let pageRenderSeq', start);
+  assert.ok(start >= 0 && end > start);
+  const find = vm.runInNewContext(`${src.slice(start, end)}\nfindGamePageCapsule`);
+  const legacy = 'div[class*="TopCapsule"]';
+  const hashed = 'div.i9KcRmbfbvg-';
+  const fallback = 'div[style*="--header-height"]';
+  const element = (w, h, prop = '') => ({
+    getBoundingClientRect: () => ({ width: w, height: h }),
+    style: { getPropertyValue: k => k === '--header-height' ? prop : '' }
+  });
+  const doc = groups => ({ querySelectorAll: selector => groups[selector] || [] });
+  const tiny = element(80, 40), old = element(900, 280), current = element(950, 300), future = element(950, 300, '300px');
+  const falseMatch = element(950, 300, '');
+  assert.equal(find(doc({ [legacy]: [old], [hashed]: [current] })), old);
+  assert.equal(find(doc({ [legacy]: [tiny], [hashed]: [current], [fallback]: [future] })), current);
+  assert.equal(find(doc({ [fallback]: [falseMatch, tiny, future] })), future);
+  assert.equal(find(doc({ [hashed]: [tiny], [fallback]: [falseMatch] })), null);
+  assert.equal(find(doc({})), null);
+});
